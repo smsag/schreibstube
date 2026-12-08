@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/smsag/schreibstube/blob/main/contracts/vault-index/note.schema.json",
+  "title": "Vault index note (one line of notes.jsonl)",
+  "description": "contracts/VAULT-INDEX.md §4.2.",
+  "type": "object",
+  "required": [
+    "path",
+    "title",
+    "modified",
+    "bytes",
+    "aliases",
+    "tags",
+    "links",
+    "headings",
+    "frontmatter"
+  ],
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?![/])(?!.*/$)(?!.*(^|/)\\.{1,2}(/|$))(?!.*//)[^\\\\\\u0000-\\u001f\\u007f]+$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "modified": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "aliases": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "links": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024,
+        "pattern": "^(?![/])(?!.*/$)(?!.*(^|/)\\.{1,2}(/|$))(?!.*//)[^\\\\\\u0000-\\u001f\\u007f]+$"
+      }
+    },
+    "headings": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["level", "text"],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "frontmatter": {
+      "type": "object",
+      "maxProperties": 64,
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string",
+            "maxLength": 500
+          },
+          {
+            "type": ["number", "boolean", "null"]
+          },
+          {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": ["number", "boolean", "null"]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

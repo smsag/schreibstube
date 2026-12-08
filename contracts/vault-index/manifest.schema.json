@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/smsag/schreibstube/blob/main/contracts/vault-index/manifest.schema.json",
+  "title": "Vault index manifest",
+  "description": "contracts/VAULT-INDEX.md §4.1. Readers ignore properties they do not know.",
+  "type": "object",
+  "required": ["format", "version", "writtenAt", "writer", "notes", "files"],
+  "properties": {
+    "format": {
+      "const": "vault-index"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "writtenAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "writer": {
+      "type": "object",
+      "required": ["app", "version"],
+      "properties": {
+        "app": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "notes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "files": {
+      "type": "object",
+      "required": ["notes", "related"],
+      "properties": {
+        "notes": {
+          "type": "object",
+          "required": ["path", "mediaType", "bytes", "sha256", "records"],
+          "properties": {
+            "path": {
+              "const": "notes.jsonl"
+            },
+            "mediaType": {
+              "const": "application/jsonl"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "records": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "related": {
+          "type": "object",
+          "required": ["path", "mediaType", "bytes", "sha256", "records"],
+          "properties": {
+            "path": {
+              "const": "related.jsonl"
+            },
+            "mediaType": {
+              "const": "application/jsonl"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "records": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "vectors": {
+          "type": "object",
+          "required": ["path", "mediaType", "bytes", "sha256", "records"],
+          "properties": {
+            "path": {
+              "const": "vectors.safetensors"
+            },
+            "mediaType": {
+              "const": "application/octet-stream"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "records": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "embedding": {
+      "type": "object",
+      "required": [
+        "model",
+        "dimensions",
+        "pooling",
+        "passageChars",
+        "relatedFloor",
+        "normalization",
+        "quantization",
+        "similarity"
+      ],
+      "properties": {
+        "model": {
+          "type": "object",
+          "required": ["repository", "revision", "source"],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "source": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "dimensions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pooling": {
+          "enum": ["mean", "cls"]
+        },
+        "passageChars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "relatedFloor": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "normalization": {
+          "const": "l2"
+        },
+        "quantization": {
+          "type": "object",
+          "required": ["type", "scale"],
+          "properties": {
+            "type": {
+              "const": "int8"
+            },
+            "scale": {
+              "const": 127
+            }
+          }
+        },
+        "similarity": {
+          "const": "cosine"
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "files": {
+        "type": "object",
+        "required": ["vectors"]
+      }
+    }
+  },
+  "then": {
+    "required": ["embedding"]
+  },
+  "else": {
+    "not": {
+      "type": "object",
+      "required": ["embedding"]
+    }
+  }
+}

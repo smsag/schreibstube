@@ -1902,6 +1902,12 @@ export const de: Messages = {
     maxNotes: "Höchstens so viele Notizen",
     maxNotesDesc: (min: number, max: number) =>
       `Die neuesten Notizen bis zu dieser Zahl werden gelesen. Zwischen ${min} und ${max}.`,
+    shareIndex: "Index mit anderen Apps teilen",
+    shareIndexDesc:
+      "Schreibt, was der Index weiß – Notizen, ihre Links und Tags, verwandte Notizen und die " +
+      "Vektoren –, in den Ordner .vault-index im Vault, damit Apps auf demselben Vault (ein " +
+      "Mailprogramm, Nimbus) ihn nutzen können, ohne jede Notiz zu lesen. Nur dieser Desktop " +
+      "schreibt ihn; nichts verlässt den Vault. Ausgeschaltet werden die Dateien gelöscht.",
     buildNow: "Jetzt aufbauen",
     rebuild: "Neu aufbauen",
     rebuildDesc: "Liest jede Notiz noch einmal von vorn.",

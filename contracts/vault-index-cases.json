@@ -1,0 +1,770 @@
+{
+  "comment": "Examples for VAULT-INDEX.md that every writer and reader tests against. 'paths': a path in a record and whether a reader may join it to the vault root (§2). 'notes': what the writer read about a note and the line of notes.jsonl it writes (§4.2). 'manifests': a manifest's text and whether a reader takes it, with the reason it refuses (§5). 'rareTags': how many notes carry a tag, of how many, and whether it relates two notes alone (§4.3.1). 'related': a small vault's links, tags and folders, and the lines of related.jsonl (§4.3). 'safetensors': a file's bytes in hex and whether a reader takes it, with what it holds (§4.4, §5). 'quantization': two model outputs, the vectors stored, and their cosine to six decimals (§4.4).",
+  "paths": [
+    {
+      "path": "Projects/Umzug.md",
+      "safe": true
+    },
+    {
+      "path": "a.md",
+      "safe": true
+    },
+    {
+      "path": "Ordner mit Leerzeichen/Ä.md",
+      "safe": true
+    },
+    {
+      "path": "attachments/plan.pdf",
+      "safe": true
+    },
+    {
+      "path": "/abs.md",
+      "safe": false
+    },
+    {
+      "path": "../outside.md",
+      "safe": false
+    },
+    {
+      "path": "a/../b.md",
+      "safe": false
+    },
+    {
+      "path": "a//b.md",
+      "safe": false
+    },
+    {
+      "path": "./a.md",
+      "safe": false
+    },
+    {
+      "path": "a\\b.md",
+      "safe": false
+    },
+    {
+      "path": "a/\u0000.md",
+      "safe": false
+    },
+    {
+      "path": "",
+      "safe": false
+    },
+    {
+      "path": "a/",
+      "safe": false
+    }
+  ],
+  "notes": [
+    {
+      "name": "a person note",
+      "input": {
+        "path": "People/Anna Berger.md",
+        "mtime": 1796112720000,
+        "size": 812,
+        "frontmatter": {
+          "type": "person",
+          "email": "anna@example.com",
+          "aliases": ["Anna", " Anna ", ""],
+          "tags": ["people"]
+        },
+        "tags": ["#people", "#Work"],
+        "links": ["Projects/Q1 Planning.md", "Projects/Q1 Planning.md"],
+        "headings": [
+          {
+            "level": 2,
+            "heading": "Kontakt "
+          }
+        ]
+      },
+      "expect": {
+        "path": "People/Anna Berger.md",
+        "title": "Anna Berger",
+        "modified": "2026-12-01T08:12:00.000Z",
+        "bytes": 812,
+        "aliases": ["Anna"],
+        "tags": ["people", "work"],
+        "links": ["Projects/Q1 Planning.md"],
+        "headings": [
+          {
+            "level": 2,
+            "text": "Kontakt"
+          }
+        ],
+        "frontmatter": {
+          "aliases": ["Anna", " Anna ", ""],
+          "email": "anna@example.com",
+          "tags": ["people"],
+          "type": "person"
+        }
+      }
+    },
+    {
+      "name": "a single alias as a string, a nested map left out, a list kept",
+      "input": {
+        "path": "Home/Apartment.md",
+        "mtime": 0,
+        "size": 10,
+        "frontmatter": {
+          "alias": "Wohnung",
+          "address": {
+            "street": "x"
+          },
+          "email": [
+            "a@example.com",
+            "b@example.com",
+            {
+              "x": 1
+            }
+          ],
+          "rooms": 3,
+          "rented": true,
+          "note": null
+        },
+        "tags": null,
+        "links": [],
+        "headings": []
+      },
+      "expect": {
+        "path": "Home/Apartment.md",
+        "title": "Apartment",
+        "modified": "1970-01-01T00:00:00.000Z",
+        "bytes": 10,
+        "aliases": ["Wohnung"],
+        "tags": [],
+        "links": [],
+        "headings": [],
+        "frontmatter": {
+          "alias": "Wohnung",
+          "email": ["a@example.com", "b@example.com"],
+          "note": null,
+          "rented": true,
+          "rooms": 3
+        }
+      }
+    },
+    {
+      "name": "tags folded: case, #, decomposed umlaut",
+      "input": {
+        "path": "Übung.md",
+        "mtime": 0,
+        "size": 0,
+        "frontmatter": null,
+        "tags": ["#Übung", "#übung", "#ÜBUNG/Teil"],
+        "links": ["../escape.md", "Ok.md"],
+        "headings": [
+          {
+            "level": 7,
+            "heading": "too deep"
+          },
+          {
+            "level": 1,
+            "heading": "Titel"
+          }
+        ]
+      },
+      "expect": {
+        "path": "Übung.md",
+        "title": "Übung",
+        "modified": "1970-01-01T00:00:00.000Z",
+        "bytes": 0,
+        "aliases": [],
+        "tags": ["übung", "übung/teil"],
+        "links": ["Ok.md"],
+        "headings": [
+          {
+            "level": 1,
+            "text": "Titel"
+          }
+        ],
+        "frontmatter": {}
+      }
+    }
+  ],
+  "manifests": [
+    {
+      "name": "graph only",
+      "text": "{\"format\":\"vault-index\",\"version\":\"1.0.0\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}}}",
+      "accepted": true,
+      "reason": null
+    },
+    {
+      "name": "with vectors",
+      "text": "{\"format\":\"vault-index\",\"version\":\"1.0.0\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"vectors\":{\"path\":\"vectors.safetensors\",\"mediaType\":\"application/octet-stream\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}},\"embedding\":{\"model\":{\"repository\":\"Xenova/paraphrase-multilingual-MiniLM-L12-v2\",\"revision\":\"2c4055b12046f11709e9df2c122e59ffbdc2f900\",\"source\":\"https://huggingface.co\"},\"dimensions\":384,\"pooling\":\"mean\",\"passageChars\":422,\"relatedFloor\":0.65,\"normalization\":\"l2\",\"quantization\":{\"type\":\"int8\",\"scale\":127},\"similarity\":\"cosine\"}}",
+      "accepted": true,
+      "reason": null
+    },
+    {
+      "name": "a newer minor with a field this reader does not know",
+      "text": "{\"format\":\"vault-index\",\"version\":\"1.4.0\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}},\"future\":{\"x\":1}}",
+      "accepted": true,
+      "reason": null
+    },
+    {
+      "name": "another major",
+      "text": "{\"format\":\"vault-index\",\"version\":\"2.0.0\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}}}",
+      "accepted": false,
+      "reason": "version"
+    },
+    {
+      "name": "not semantic versioning",
+      "text": "{\"format\":\"vault-index\",\"version\":\"1\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}}}",
+      "accepted": false,
+      "reason": "version"
+    },
+    {
+      "name": "another format",
+      "text": "{\"format\":\"schreibstube-related\",\"version\":\"1.0.0\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}}}",
+      "accepted": false,
+      "reason": "format"
+    },
+    {
+      "name": "vectors without embedding",
+      "text": "{\"format\":\"vault-index\",\"version\":\"1.0.0\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"vectors\":{\"path\":\"vectors.safetensors\",\"mediaType\":\"application/octet-stream\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}}}",
+      "accepted": false,
+      "reason": "embedding"
+    },
+    {
+      "name": "a checksum in capitals",
+      "text": "{\"format\":\"vault-index\",\"version\":\"1.0.0\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}}}",
+      "accepted": false,
+      "reason": "files"
+    },
+    {
+      "name": "a file under another name",
+      "text": "{\"format\":\"vault-index\",\"version\":\"1.0.0\",\"writtenAt\":\"2026-12-08T09:30:00.000Z\",\"writer\":{\"app\":\"schreibstube\",\"version\":\"1.94.0\"},\"notes\":1,\"files\":{\"notes\":{\"path\":\"../notes.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1},\"related\":{\"path\":\"related.jsonl\",\"mediaType\":\"application/jsonl\",\"bytes\":10,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"records\":1}}}",
+      "accepted": false,
+      "reason": "files"
+    },
+    {
+      "name": "not JSON",
+      "text": "{\"format\":",
+      "accepted": false,
+      "reason": "not JSON"
+    }
+  ],
+  "rareTags": [
+    {
+      "count": 3,
+      "total": 10,
+      "rare": true
+    },
+    {
+      "count": 4,
+      "total": 10,
+      "rare": false
+    },
+    {
+      "count": 3,
+      "total": 100,
+      "rare": true
+    },
+    {
+      "count": 5,
+      "total": 100,
+      "rare": true
+    },
+    {
+      "count": 6,
+      "total": 100,
+      "rare": false
+    },
+    {
+      "count": 50,
+      "total": 1000,
+      "rare": true
+    },
+    {
+      "count": 51,
+      "total": 1000,
+      "rare": false
+    }
+  ],
+  "related": {
+    "notes": [
+      {
+        "path": "Index.md",
+        "links": ["Projects/A.md", "Projects/B.md", "People/Anna.md", "People/Ben.md"],
+        "tags": [],
+        "folder": ""
+      },
+      {
+        "path": "Projects/A.md",
+        "links": ["People/Anna.md", "Topics/Lease.md"],
+        "tags": ["home"],
+        "folder": "Projects"
+      },
+      {
+        "path": "Projects/B.md",
+        "links": ["Topics/Lease.md"],
+        "tags": ["home", "rare"],
+        "folder": "Projects"
+      },
+      {
+        "path": "People/Anna.md",
+        "links": [],
+        "tags": ["people"],
+        "folder": "People"
+      },
+      {
+        "path": "People/Ben.md",
+        "links": ["Projects/B.md"],
+        "tags": ["people", "rare"],
+        "folder": "People"
+      },
+      {
+        "path": "Topics/Lease.md",
+        "links": [],
+        "tags": ["home"],
+        "folder": "Topics"
+      },
+      {
+        "path": "Topics/Unrelated.md",
+        "links": [],
+        "tags": [],
+        "folder": "Topics"
+      }
+    ],
+    "expect": [
+      {
+        "path": "Index.md",
+        "related": [
+          {
+            "path": "People/Ben.md",
+            "score": 4.981,
+            "reasons": [
+              {
+                "kind": "link",
+                "count": 1
+              },
+              {
+                "kind": "shared-link",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Projects/A.md",
+            "score": 4.981,
+            "reasons": [
+              {
+                "kind": "link",
+                "count": 1
+              },
+              {
+                "kind": "shared-link",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "People/Anna.md",
+            "score": 3,
+            "reasons": [
+              {
+                "kind": "link",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Projects/B.md",
+            "score": 3,
+            "reasons": [
+              {
+                "kind": "link",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "People/Anna.md",
+        "related": [
+          {
+            "path": "Projects/A.md",
+            "score": 4.47,
+            "reasons": [
+              {
+                "kind": "backlink",
+                "count": 1
+              },
+              {
+                "kind": "co-citation",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Index.md",
+            "score": 3,
+            "reasons": [
+              {
+                "kind": "backlink",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "People/Ben.md",
+            "score": 2.659,
+            "reasons": [
+              {
+                "kind": "co-citation",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              },
+              {
+                "kind": "folder",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Topics/Lease.md",
+            "score": 1.981,
+            "reasons": [
+              {
+                "kind": "co-citation",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Projects/B.md",
+            "score": 1.47,
+            "reasons": [
+              {
+                "kind": "co-citation",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "People/Ben.md",
+        "related": [
+          {
+            "path": "Projects/B.md",
+            "score": 5.659,
+            "reasons": [
+              {
+                "kind": "link",
+                "count": 1
+              },
+              {
+                "kind": "co-citation",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Index.md",
+            "score": 4.981,
+            "reasons": [
+              {
+                "kind": "backlink",
+                "count": 1
+              },
+              {
+                "kind": "shared-link",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "People/Anna.md",
+            "score": 2.659,
+            "reasons": [
+              {
+                "kind": "co-citation",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              },
+              {
+                "kind": "folder",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Projects/A.md",
+            "score": 1.47,
+            "reasons": [
+              {
+                "kind": "co-citation",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "Projects/A.md",
+        "related": [
+          {
+            "path": "Index.md",
+            "score": 4.981,
+            "reasons": [
+              {
+                "kind": "backlink",
+                "count": 1
+              },
+              {
+                "kind": "shared-link",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "People/Anna.md",
+            "score": 4.47,
+            "reasons": [
+              {
+                "kind": "link",
+                "count": 1
+              },
+              {
+                "kind": "co-citation",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Projects/B.md",
+            "score": 4.467,
+            "reasons": [
+              {
+                "kind": "shared-link",
+                "count": 1
+              },
+              {
+                "kind": "co-citation",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              },
+              {
+                "kind": "folder",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Topics/Lease.md",
+            "score": 4.016,
+            "reasons": [
+              {
+                "kind": "link",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "People/Ben.md",
+            "score": 1.47,
+            "reasons": [
+              {
+                "kind": "co-citation",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "Projects/B.md",
+        "related": [
+          {
+            "path": "People/Ben.md",
+            "score": 5.659,
+            "reasons": [
+              {
+                "kind": "backlink",
+                "count": 1
+              },
+              {
+                "kind": "co-citation",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Projects/A.md",
+            "score": 4.467,
+            "reasons": [
+              {
+                "kind": "shared-link",
+                "count": 1
+              },
+              {
+                "kind": "co-citation",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              },
+              {
+                "kind": "folder",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Topics/Lease.md",
+            "score": 4.016,
+            "reasons": [
+              {
+                "kind": "link",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Index.md",
+            "score": 3,
+            "reasons": [
+              {
+                "kind": "backlink",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "People/Anna.md",
+            "score": 1.47,
+            "reasons": [
+              {
+                "kind": "co-citation",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "Topics/Lease.md",
+        "related": [
+          {
+            "path": "Projects/A.md",
+            "score": 4.016,
+            "reasons": [
+              {
+                "kind": "backlink",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "Projects/B.md",
+            "score": 4.016,
+            "reasons": [
+              {
+                "kind": "backlink",
+                "count": 1
+              },
+              {
+                "kind": "tag",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "path": "People/Anna.md",
+            "score": 1.981,
+            "reasons": [
+              {
+                "kind": "co-citation",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "safetensors": [
+    {
+      "name": "two tensors",
+      "hex": "c0000000000000007b225f5f6d657461646174615f5f223a7b22666f726d6174223a227661756c742d696e6465782d766563746f7273222c227061746873223a225b5c22612e6d645c225d227d2c22766563746f7273223a7b226474797065223a224938222c227368617065223a5b312c345d2c22646174615f6f666673657473223a5b302c345d7d2c226e6f7465223a7b226474797065223a22493332222c227368617065223a5b315d2c22646174615f6f666673657473223a5b342c385d7d7d2020202020207f81000500000000",
+      "accepted": true,
+      "tensors": {
+        "vectors": {
+          "dtype": "I8",
+          "shape": [1, 4],
+          "values": [127, -127, 0, 5]
+        },
+        "note": {
+          "dtype": "I32",
+          "shape": [1],
+          "values": [0]
+        }
+      },
+      "metadata": {
+        "format": "vault-index-vectors",
+        "paths": "[\"a.md\"]"
+      }
+    },
+    {
+      "name": "a trailing byte no tensor covers",
+      "hex": "c0000000000000007b225f5f6d657461646174615f5f223a7b22666f726d6174223a227661756c742d696e6465782d766563746f7273222c227061746873223a225b5c22612e6d645c225d227d2c22766563746f7273223a7b226474797065223a224938222c227368617065223a5b312c345d2c22646174615f6f666673657473223a5b302c345d7d2c226e6f7465223a7b226474797065223a22493332222c227368617065223a5b315d2c22646174615f6f666673657473223a5b342c385d7d7d2020202020207f8100050000000000",
+      "accepted": false
+    },
+    {
+      "name": "a header longer than the file",
+      "hex": "d0000000000000007b225f5f6d657461646174615f5f223a7b22666f726d6174223a227661756c742d696e6465782d766563746f7273222c227061746873223a225b5c22612e6d645c225d227d2c22766563746f7273223a7b226474797065223a224938222c227368617065223a5b312c345d2c22646174615f6f666673657473223a5b302c345d7d2c226e6f7465223a7b226474797065223a22493332222c227368617065223a5b315d2c22646174615f6f666673657473223a5b342c385d7d7d2020202020207f81000500000000",
+      "accepted": false
+    },
+    {
+      "name": "a dtype this contract does not use",
+      "hex": "c0000000000000007b225f5f6d657461646174615f5f223a7b22666f726d6174223a227661756c742d696e6465782d766563746f7273222c227061746873223a225b5c22612e6d645c225d227d2c22766563746f7273223a7b226474797065223a224938222c227368617065223a5b312c345d2c22646174615f6f666673657473223a5b302c345d7d2c226e6f7465223a7b226474797065223a22463136222c227368617065223a5b315d2c22646174615f6f666673657473223a5b342c385d7d7d2020202020207f81000500000000",
+      "accepted": false
+    },
+    {
+      "name": "shorter than the length field",
+      "hex": "0000",
+      "accepted": false
+    }
+  ],
+  "quantization": {
+    "input": [
+      [3, 4, 0],
+      [4, 3, 0]
+    ],
+    "stored": [
+      [76, 102, 0],
+      [102, 76, 0]
+    ],
+    "cosine": 0.96125
+  }
+}
