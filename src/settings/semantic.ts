@@ -58,6 +58,19 @@ export function renderSemantic(ctx: SettingsContext): void {
       });
     });
 
+  // Only a desktop keeps the index, so only a desktop can share it.
+  if (!Platform.isMobile) {
+    new Setting(ctx.containerEl)
+      .setName(strings.shareIndex)
+      .setDesc(strings.shareIndexDesc)
+      .addToggle((toggle) => {
+        toggle.setValue(ctx.plugin.settings.semanticShareIndex).onChange(async (value) => {
+          await ctx.update({ semanticShareIndex: value });
+          engine.settingsChanged();
+        });
+      });
+  }
+
   const status = new Setting(ctx.containerEl).setName(strings.status).addButton((button) => {
     button.setButtonText(strings.buildNow).onClick(() => engine.buildNow());
   });

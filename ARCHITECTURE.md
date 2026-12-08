@@ -222,6 +222,16 @@ write and without an embed; a phone reads them from the file. The sidebar
 asks again only when the cursor has rested in another section, and keeps
 each section's answer while the note is open.
 
+Any app on the same vault can read what the index knows from
+`.vault-index/` (`contracts/VAULT-INDEX.md`): the indexed notes' metadata,
+their related notes from the link graph, and the vectors, in JSON Lines and
+safetensors with a manifest of checksums written last. The desktop that keeps
+the index writes it (`controllers/semantic/vault-index-export.ts`) under the
+same claim rule as the Nimbus list, only the files whose bytes changed;
+`services/semantic/vault-index-export.ts` decides what goes in, ranking every
+note against only the notes a signal can reach, which gives the Related
+panel's order without ranking the vault once per note.
+
 Nimbus, a native app on the same vault, reads the index's answer for its
 project notes from a file rather than from the index: `nimbus-related.json` in
 the plugin folder, whose shape and rules are `contracts/RELATED.md`. The

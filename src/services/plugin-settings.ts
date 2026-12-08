@@ -122,6 +122,7 @@ export const DEFAULT_SETTINGS: SchreibstubeSettings = {
   recommendedCount: 7,
   semanticSearchEnabled: false,
   semanticMaxNotes: 5000,
+  semanticShareIndex: false,
   semanticSources: {},
   summarizePrompt: DEFAULT_SUMMARIZE_PROMPT,
   summarizeMaxTokens: 512,
@@ -287,6 +288,7 @@ export function normalizeSettings(loaded: LoadedSettings): SchreibstubeSettings 
       DEFAULT_SETTINGS.recommendedCount
     ),
     semanticSearchEnabled: loaded?.semanticSearchEnabled === true,
+    semanticShareIndex: loaded?.semanticShareIndex === true,
     semanticMaxNotes: clampIntOrDefault(
       loaded?.semanticMaxNotes,
       MIN_SEMANTIC_NOTES,

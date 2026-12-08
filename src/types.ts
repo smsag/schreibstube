@@ -73,6 +73,8 @@ export interface SchreibstubeSettings {
   semanticSearchEnabled: boolean;
   /** How many notes the semantic index holds at most, newest first. */
   semanticMaxNotes: number;
+  /** Whether the desktop writes the index into the vault for other apps (contracts/VAULT-INDEX.md). */
+  semanticShareIndex: boolean;
   /** Each source another plugin registered, allowed (true) or refused (false);
    *  absent is not yet answered, and such a source is never read. */
   semanticSources: Record<string, boolean>;

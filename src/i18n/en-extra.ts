@@ -1341,6 +1341,12 @@ export const enExtra = {
     maxNotes: "Most notes to index",
     maxNotesDesc: (min: number, max: number) =>
       `The newest notes up to this number are read. Between ${min} and ${max}.`,
+    shareIndex: "Share the index with other apps",
+    shareIndexDesc:
+      "Writes what the index knows — notes, their links and tags, related notes and the " +
+      "vectors — into the folder .vault-index in the vault, so apps that open the same vault " +
+      "(a mail client, Nimbus) can use it without reading every note. Only this desktop writes " +
+      "it; nothing leaves the vault. Switched off, the files are deleted.",
     buildNow: "Build now",
     rebuild: "Rebuild",
     rebuildDesc: "Reads every note again from scratch.",

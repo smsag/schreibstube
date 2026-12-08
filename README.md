@@ -913,6 +913,17 @@ Nimbus, a native app that writes project status reports into the same vault, wan
 
 The file is written only on a desktop, never on a phone, at most every five minutes after the index or a project note changed, and only when what it says changed; it is deleted when **Search by meaning** is switched off. With the vault open on two desktops, one of them writes it: the first names itself in `nimbus-related.writer.json` beside the list, and the other takes over only when that has not been renewed for three days. Nothing in it leaves the vault. The rule both apps follow is [`contracts/RELATED.md`](contracts/RELATED.md), and the examples both test against are [`contracts/related-cases.json`](contracts/related-cases.json): a change to either is a change to both apps.
 
+#### Sharing the index with other apps
+
+Apps that open the same vault — a mail client, Nimbus, a scanner — want what the index knows: which note belongs to an address, which notes link to which, which read alike. **Share the index with other apps** (desktop only, under Search by meaning, off until you switch it on) writes it into `.vault-index/` at the vault's root, in formats any language reads:
+
+- `notes.jsonl` — one line per indexed note: title, aliases, tags, links, headings and frontmatter (JSON Lines),
+- `related.jsonl` — each note's related notes from the link graph, as the Related panel ranks them,
+- `vectors.safetensors` — the index's vectors, one per passage, with the model they come from named in
+- `manifest.json` — what is there, with a SHA-256 checksum of each file, written last.
+
+Notes with `schreibstubeIndex: false` are in none of them. Only the desktop that keeps the index writes the folder, the same way as the Nimbus list, at most every five minutes after a change and the vectors at most hourly, and only the files that changed; switching it off deletes them. Other apps keep what they add in their own `contrib/<app id>/` folder. The rules for every writer and reader are [`contracts/VAULT-INDEX.md`](contracts/VAULT-INDEX.md), with JSON Schemas in [`contracts/vault-index/`](contracts/vault-index/) and the examples every implementation tests against in [`contracts/vault-index-cases.json`](contracts/vault-index-cases.json). The folder starts with a dot so Obsidian leaves it out of its file list; Obsidian Sync does not sync such folders, iCloud Drive and the like do.
+
 ### Recommended
 
 The notes, pictures and conversations that belong with the one in front of you, opened with **Recommended** in the palette or from a note's menu in Schreibstube Explorer. **Recommended** in the Explorer settings puts them in the right sidebar (the default) or under the note, where it ends — while editing and in Reading view alike, following the note when it switches between the two. From the palette it follows whatever note is open, so the answer is already on screen by the time the question occurs to you; asked for from a note's menu it stays on that note instead.

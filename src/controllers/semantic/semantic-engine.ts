@@ -61,6 +61,8 @@ import { SemanticSources, type ScoredKey } from "./semantic-sources";
 import { SemanticIndexFiles, removeRetiredIndexFiles } from "./index-files";
 import { registerVaultWatcher } from "./vault-watcher";
 import { localDeviceId, RelatedExportWriter, type RelatedSnapshot } from "./related-export";
+import { VaultIndexExportWriter, type VaultIndexSnapshot } from "./vault-index-export";
+import { embeddingInfo } from "../../services/semantic/vault-index-export";
 
 /** Milliseconds for timing a search: steps with no clock change. */
 function now(): number {
@@ -179,6 +181,8 @@ export class SemanticEngine {
   private readonly contentListeners = new Set<() => void>();
   /** The list of related notes Nimbus reads, written on the desktop. */
   private related: RelatedExportWriter | null = null;
+  /** The index shared with other apps in the vault (contracts/VAULT-INDEX.md), written on the desktop. */
+  private vaultIndex: VaultIndexExportWriter | null = null;
 
   constructor(
     private readonly plugin: Plugin,
@@ -238,6 +242,20 @@ export class SemanticEngine {
       this.logger
     );
     this.related.start();
+    this.vaultIndex = new VaultIndexExportWriter(
+      this.plugin,
+      {
+        device: Platform.isMobile ? "mobile" : "desktop",
+        switchedOn: () =>
+          this.getSettings().semanticSearchEnabled && this.getSettings().semanticShareIndex,
+        snapshot: () => this.vaultIndexSnapshot(),
+        onContentChange: (listener) => this.onContentChange(listener),
+        vaultRevision: () => this.service?.revision() ?? 0,
+        deviceId: () => localDeviceId(this.plugin.app)
+      },
+      this.logger
+    );
+    this.vaultIndex.start();
     this.plugin.app.workspace.onLayoutReady(() => {
       const id = window.setTimeout(() => void this.catchUp(), CATCH_UP_DELAY_MS);
       this.plugin.register(() => window.clearTimeout(id));
@@ -938,6 +956,20 @@ export class SemanticEngine {
     };
   }
 
+  /**
+   * The index's rows for the files other apps read, with the model they come
+   * from; null while the index is being built or has not been read, for the
+   * same reason as the list Nimbus reads.
+   */
+  vaultIndexSnapshot(): VaultIndexSnapshot | null {
+    const svc = this.service;
+    if (!this.enabled() || this.syncing || !svc?.isReady()) return null;
+    return {
+      rows: svc.rowsSnapshot(),
+      embedding: embeddingInfo(this.modelId(), this.relatedFloors().notes)
+    };
+  }
+
   /** The vector the vault index holds for `text`; null while it cannot answer. */
   private queryVector(text: string): Promise<Int8Array | null> {
     const svc = this.service;
@@ -1213,6 +1245,7 @@ export class SemanticEngine {
     // Switched on: a source that registered while it was off is asked about now.
     if (this.enabled()) this.sources.askPending();
     this.related?.settingsChanged();
+    this.vaultIndex?.settingsChanged();
     this.emit();
   }
 
@@ -1232,6 +1265,7 @@ export class SemanticEngine {
     this.contentListeners.clear();
     this.consentAsked.clear();
     this.related?.dispose();
+    this.vaultIndex?.dispose();
     if (this.contentTimer !== null) clearTimeout(this.contentTimer);
     this.sources.dispose();
     // A build running now stops at its next note instead of running through

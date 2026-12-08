@@ -232,17 +232,40 @@ interface Frequencies {
   inbound: ReadonlyMap<string, number>;
   /** How many links each note sends, which is what makes an index note cheap. */
   outbound: ReadonlyMap<string, number>;
-  tags: Map<string, number>;
-  folders: Map<string, number>;
+  tags: ReadonlyMap<string, number>;
+  folders: ReadonlyMap<string, number>;
   total: number;
+}
+
+/**
+ * How many notes carry each tag and sit in each folder, and how many notes
+ * there are: what a tag or a folder is worth, counted over the whole vault.
+ *
+ * Handed to `rankRelated` by a caller that ranks against a few candidates
+ * rather than every note (the vault index ranks every note in turn): the
+ * candidates alone would make every tag look rare.
+ */
+export interface Population {
+  tags: ReadonlyMap<string, number>;
+  folders: ReadonlyMap<string, number>;
+  total: number;
+}
+
+export function populationOf(notes: readonly RelatedSubject[]): Population {
+  const tags = new Map<string, number>();
+  const folders = new Map<string, number>();
+  for (const note of notes) {
+    for (const tag of note.tags) tags.set(tag, (tags.get(tag) ?? 0) + 1);
+    folders.set(note.folder, (folders.get(note.folder) ?? 0) + 1);
+  }
+  return { tags, folders, total: notes.length };
 }
 
 function countFrequencies(
   notes: readonly RelatedSubject[],
-  degrees: LinkDegrees | undefined
+  degrees: LinkDegrees | undefined,
+  population?: Population
 ): Frequencies {
-  const tags = new Map<string, number>();
-  const folders = new Map<string, number>();
   let inbound = degrees?.inbound;
   let outbound = degrees?.outbound;
 
@@ -257,12 +280,14 @@ function countFrequencies(
     outbound = countedOut;
   }
 
-  for (const note of notes) {
-    for (const tag of note.tags) tags.set(tag, (tags.get(tag) ?? 0) + 1);
-    folders.set(note.folder, (folders.get(note.folder) ?? 0) + 1);
-  }
-
-  return { inbound, outbound, tags, folders, total: notes.length };
+  const counted = population ?? populationOf(notes);
+  return {
+    inbound,
+    outbound,
+    tags: counted.tags,
+    folders: counted.folders,
+    total: counted.total
+  };
 }
 
 /** What the shared members of two sets are worth together. */
@@ -296,17 +321,18 @@ function sharedWeight(
  *
  * `degrees` are the link counts over the whole resolved table; without them
  * the counts are taken from `notes`, which is right only when nothing but
- * notes links anywhere.
+ * notes links anywhere. `population` is the same for tags and folders: the
+ * counts over every note, for a caller that passes only some of them.
  */
 export function rankRelated(
   sourcePath: string,
   notes: readonly RelatedSubject[],
-  options: { limit?: number; degrees?: LinkDegrees } = {}
+  options: { limit?: number; degrees?: LinkDegrees; population?: Population } = {}
 ): RelatedNote[] {
   const source = notes.find((note) => note.path === sourcePath);
   if (!source) return [];
 
-  const frequencies = countFrequencies(notes, options.degrees);
+  const frequencies = countFrequencies(notes, options.degrees, options.population);
   const { total } = frequencies;
 
   // A note that links to itself has not said anything about another note, and
