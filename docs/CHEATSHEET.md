@@ -1,6 +1,6 @@
 # Schreibstube cheatsheet for language models
 
-Checked against Schreibstube 1.93.0
+Checked against Schreibstube 1.94.0
 
 **For the person:** paste this whole file into a conversation with a language model, then ask for what you need — a presentation, a letter, a mail, a cost table. The model answers with a note you paste into Obsidian.
 
@@ -267,7 +267,7 @@ A formula alone in a cell works on the cells above it; the note keeps it.
 - `=sum(fixed)` becomes `=sum(fixed: 451.500 €)` when the note is first mailed, printed or published.
 - Amounts: `300 €`, `€ 20`, `1.234,50 €`, `20,-`, `-20 €`; `"300 €"` in quotes is left out. No formula counts twice.
 - Alignment comes from the delimiter row: `:--`, `:-:`, `--:`.
-- A line ending in `=` shows its result: `Miete 1.240 € - 15% =`; Tab adds it.
+- A line ending in `=` shows its result: `Miete 1.240 € - 15% =`; Tab adds it. In one paragraph `davor` (`prev`) is the result just above, and `Summe =` (`Gesamt`, `Total`, `Sum`) adds the results above, back to the last sum. Continue with `davor + 4.500 =`, not `+ 4.500 =` (a list item, worked out alone).
 - **Chart this table** puts a ` ```mermaid ` block above the table, first line `%% schreibstube chart`.
   Charting again replaces that block; a Mermaid block without the line is left alone.
 

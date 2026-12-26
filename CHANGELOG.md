@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## 1.94.0 - 2026-12-26
+
+Three things are new to write and find. Words after `aufgaben:` in the
+Explorer's search look in the open tasks alone and list the matching tasks
+under each note. A calculation can build on the lines above it with `Summe =`
+and `davor`. And two features that cost more than they gave are gone: the
+start page for empty tabs and the heading stack. Most of the release is
+fixes from two audits of the whole repository, among them tidying done tasks,
+the file pane's icons and pins, review cards that stay on their word, settings
+that stick across devices, and search by meaning on a phone.
+
+Mobile checklist: not run. Nothing in this release has been tried on a phone.
+What to try first: Search by meaning on a phone whose index arrives from the
+desktop after the plugin started (step 9, and Recommended under a note should
+fill without a restart); a shared link without a password, which should get a
+three-word address and open; and sharing a note with a picture over 10 MB,
+which should go out without that picture and name it.
+
 The bridge moves from 3.5.3 to 3.6.0: a publish that was cut off halfway no
 longer blocks the next one, a shared link without a password gets a longer
 address, link codes stay out of the log, and a protected link's title and note
