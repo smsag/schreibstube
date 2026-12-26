@@ -10,6 +10,10 @@ address, link codes stay out of the log, and a protected link's title and note
 path are sealed on the web host. The protocol is unchanged, but update the
 plugin before the bridge: 1.93.0 and older do not read the longer address.
 
+### Security
+
+- **The bridge no longer ships the libraries with known high-severity flaws.** DOMPurify, which cleans the diagrams the bridge draws, could let a template expression through; the HTML parser that turned a mail's HTML into text could be stalled or crashed by a deeply nested message; and a helper library had a code-injection flaw. The bridge now installs the fixed releases, and the mail parser no longer needs the vulnerable HTML parser at all. Comes with bridge 3.6.0.
+
 ### Added
 
 - **`aufgaben:` searches the tasks themselves.** Words after `aufgaben:` in the Explorer's search are now looked for in the open tasks alone, not in the note's name or text, so `aufgaben: angebot` finds the notes where sending the offer is still to do. Up to three matching tasks stand under each note, or its first open ones when nothing follows the prefix, and pressing one opens the note at that task and marks it for a moment. The list keeps its order, the notes with the most open tasks first.
