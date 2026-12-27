@@ -389,6 +389,16 @@ describe("the rest of the syntax", () => {
     expect(render("Text.[^1]\n\n[^1]: Die Fussnote.")).toContain("footnote");
   });
 
+  it("keeps a footnote's own text when another footnote is defined inside it", () => {
+    const html = render(
+      "Text[^a].\n\n[^a]: Aussen.\n\n    [^b]: Innen.\n\n    Nach innen.\n\nEnde[^b]."
+    );
+    const notes = html.slice(html.indexOf('class="footnotes'));
+    expect(notes).toContain("Aussen.");
+    expect(notes).toContain("Nach innen.");
+    expect(html.slice(0, html.indexOf('class="footnotes'))).not.toContain("Nach innen.");
+  });
+
   it("renders a footnote referred to from a table cell, with its text at the foot of the page", () => {
     const html = render(
       "| a | b |\n|---|---|\n| Summe | **317,60 €**[^kurs] |\n\n[^kurs]: Kurse vom 26.09.2026."
