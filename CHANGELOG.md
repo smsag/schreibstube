@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+The bridge moves from 3.6.0 to 3.6.1, which is the version to deploy after
+1.94.0. The protocol is unchanged.
+
+### Security
+
+- **A forged mail address no longer reaches another mailbox.** The bridge reads each recipient with nodemailer's address parser, which took `user@evil.com @company.com` for a mailbox at evil.com and joined `victim . attacker@corp.example` into the attacker's address, where other mail software reads both differently. Such an address now names no mailbox: a mail with only that recipient is refused, and one beside valid recipients is left out of the delivery. Attachments of one mail can also no longer carry into the next. Comes with bridge 3.6.1.
+- **A hostile mail server or note can no longer stall the bridge.** The libraries that read the mail server's answers and turn notes into pages had patterns whose time grew steeply with crafted input, and a note could blow up into far more HTML than it held; both are now bounded. Comes with bridge 3.6.1.
+
+### Fixed
+
+- **A footnote with another footnote defined inside it keeps its own text.** On a published page the footnote's first paragraph was lost and the text after the inner definition ended up in the page body. Every page is rendered afresh on the next publish, so pages published before are corrected too. Comes with bridge 3.6.1.
+
 ## 1.94.0 - 2026-12-26
 
 Three things are new to write and find. Words after `aufgaben:` in the
