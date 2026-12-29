@@ -4,8 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-The bridge moves from 3.6.0 to 3.7.0, which is the version to deploy after
-1.94.0. The protocol moves from 10 to 11: the plugin now tells the bridge how
+## 1.95.0 - 2026-12-29
+
+Slideshows waste less space and crop less. A stage is no longer as tall as its
+tallest picture, a `feature` takes any number of pictures and shows the large
+one whole, and a `strip` sets whole pictures in filled rows. Notes with a
+slideshow change without an edit, on screen, on paper and on the published
+site.
+
+Mobile checklist: not run. Nothing in this release has been tried in Obsidian
+or on a phone, only in a desktop browser at phone width. What to try first: a
+`strip` and a long `filmstrip` in a note, stepping back from the first picture,
+which should bring the last thumbnail into view; a `feature` of five or more,
+swiped through; and a `compare` of two portraits.
+
+The bridge moves from 3.6.0 to 3.7.0, which is the version to deploy with this
+release; until then the plugin says the bridge is outdated. The protocol moves from 10 to 11: the plugin now tells the bridge how
 large a `strip`'s pictures are, so the text below one does not jump while a
 page loads. An older bridge ignores the sizes and publishes as before.
 
