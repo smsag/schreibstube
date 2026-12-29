@@ -4,16 +4,21 @@ import {
   clampCompareSplit,
   compareSplitAt,
   DEFAULT_COMPARE_SPLIT,
+  DEFAULT_PICTURE_SHAPE,
   featureDetails,
   featureRemainder,
+  heldWidth,
   imagesForLayout,
   linkpathCandidates,
   parseSlideshow,
+  pictureShape,
   SLIDESHOW_LANGUAGE,
   slideshowCounter,
+  stageShape,
   stepCompareSplit,
   stepIndex,
-  stripColumns,
+  stripJoinsRows,
+  stripRows,
   type SlideshowBlock,
   type SlideshowImage
 } from "../services/slideshow";
@@ -230,29 +235,21 @@ class Slideshow extends MarkdownRenderChild {
       : [];
 
     // Probe every image off-DOM before assigning any src, then lock the track's
-    // aspect-ratio to the tallest one. Without this, text below the block jumps
+    // aspect-ratio to one that suits them all. Without this, text below the block jumps
     // as each image arrives at its own size.
     let settled = 0;
-    let maxRatio = 0;
-    let bestW = 1;
-    let bestH = 1;
+    const shapes: number[] = [];
     images.forEach((img, idx) => {
       const probe = new Image();
       const settle = (): void => {
         if (probe.naturalWidth > 0) {
-          const ratio = probe.naturalHeight / probe.naturalWidth;
-          if (ratio > maxRatio) {
-            maxRatio = ratio;
-            bestW = probe.naturalWidth;
-            bestH = probe.naturalHeight;
-          }
+          shapes.push(probe.naturalWidth / probe.naturalHeight);
         }
         const image = slideEls[idx];
         if (image) image.src = img.url;
         settled += 1;
-        if (settled === images.length && maxRatio > 0) {
-          track.style.aspectRatio = `${bestW} / ${bestH}`;
-        }
+        const shape = settled === images.length ? stageShape(shapes) : null;
+        if (shape !== null) track.style.aspectRatio = String(shape);
       };
       probe.addEventListener("load", settle);
       probe.addEventListener("error", settle);
@@ -354,8 +351,8 @@ class Slideshow extends MarkdownRenderChild {
   }
 
   /**
-   * Every image at once: a strip of equal tiles, or a masonry that keeps each
-   * picture's proportions. Nothing rotates; a tile opens the fullscreen view at
+   * Every image at once, uncropped: a strip of rows, each of one height, or a
+   * masonry of columns. Nothing rotates; a tile opens the fullscreen view at
    * its place. With no image on stage, the header names the one under the
    * pointer or the keyboard focus, so the alt text still has its one place.
    */
@@ -373,17 +370,14 @@ class Slideshow extends MarkdownRenderChild {
     );
 
     const gallery = wrapper.createEl("div", { cls: `schreibstube-slideshow-${layout}` });
-    if (layout === "strip") {
-      gallery.style.setProperty(
-        "--schreibstube-strip-columns",
-        String(stripColumns(images.length))
-      );
-    }
+    const rows = layout === "strip" ? stripRowEls(gallery, images.length) : [];
     images.forEach((img, index) => {
-      const tile = this.tile(gallery, `schreibstube-slideshow-${layout}-tile`, () =>
+      const row = rows[index];
+      const tile = this.tile(row ?? gallery, `schreibstube-slideshow-${layout}-tile`, () =>
         this.openFullscreen(images, index)
       );
       fillTile(tile, img, t().slideshow.showImage(index + 1));
+      if (row) shapeWhenLoaded(tile, row);
       const name = (): void => {
         caption.textContent = img.alt;
       };
@@ -500,6 +494,7 @@ class Slideshow extends MarkdownRenderChild {
       probe.addEventListener("load", () => {
         if (probe.naturalWidth > 0) {
           frame.style.aspectRatio = `${probe.naturalWidth} / ${probe.naturalHeight}`;
+          frame.style.width = `${heldWidth(probe.naturalWidth / probe.naturalHeight)}%`;
         }
       });
       probe.src = first.url;
@@ -826,6 +821,39 @@ function paintImage(el: HTMLElement, image: ResolvedImage | undefined): void {
   img.src = image.url;
   img.alt = image.alt;
   img.draggable = false;
+}
+
+/** A strip's rows, and for each picture the row it stands in. */
+function stripRowEls(strip: HTMLElement, count: number): HTMLElement[] {
+  strip.toggleClass("is-one-row", stripJoinsRows(count));
+  return stripRows(count).flatMap((size) => {
+    const row = strip.createEl("div", { cls: "schreibstube-slideshow-strip-row" });
+    return Array.from({ length: size }, () => row);
+  });
+}
+
+/**
+ * Gives a strip's tile its picture's shape once that is known. The picture is
+ * fetched only as it nears the screen, so the tile stands at the stylesheet's
+ * shape until then; the row counts it the same way.
+ */
+function shapeWhenLoaded(tile: HTMLElement, row: HTMLElement): void {
+  const img = tile.querySelector("img");
+  img?.addEventListener("load", () => {
+    tile.style.setProperty(
+      "--schreibstube-shape",
+      String(pictureShape(img.naturalWidth, img.naturalHeight))
+    );
+    const shape = Array.from(row.children).reduce(
+      (sum, el) =>
+        sum +
+        (Number((el as HTMLElement).style.getPropertyValue("--schreibstube-shape")) ||
+          DEFAULT_PICTURE_SHAPE),
+      0
+    );
+    row.style.setProperty("--schreibstube-row-shape", String(shape));
+    row.style.setProperty("--schreibstube-row-width", `${heldWidth(shape)}%`);
+  });
 }
 
 /**

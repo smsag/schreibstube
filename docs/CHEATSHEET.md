@@ -289,7 +289,7 @@ layout: compare
 | `slideshow` | one picture at a time, the reader steps through (default)            |
 | `filmstrip` | the same with thumbnails, for a longer series                        |
 | `feature`   | one large picture, uncropped, beside the next two; steps through all |
-| `strip`     | all pictures in a row of equal tiles, a series that says one thing   |
+| `strip`     | all pictures whole, in rows of one height: a series saying one thing |
 | `masonry`   | all pictures at their own proportions, like a mood board             |
 | `compare`   | before and after under a divider (first two pictures)                |
 

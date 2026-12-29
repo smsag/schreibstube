@@ -4,7 +4,14 @@ import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import { referencedAttachments } from "./publish-index";
 import { MAX_THUMBNAIL_BYTES, thumbnailType } from "./publish-thumbnail";
-import { featureRemainder, imagesForLayout, parseSlideshow, stripColumns } from "./slideshow";
+import {
+  featureRemainder,
+  heldWidth,
+  imagesForLayout,
+  parseSlideshow,
+  pictureShape,
+  stripRows
+} from "./slideshow";
 
 /**
  * The slideshow block is read here, in the vault, and again by the bridge for
@@ -37,7 +44,9 @@ interface Labels {
 
 const table = JSON.parse(readFileSync("contracts/slideshow-cases.json", "utf8")) as {
   cases: Case[];
-  stripColumns: [number, number][];
+  stripRows: [number, number[]][];
+  pictureShapes: [number, number, number][];
+  heldWidths: [number, number][];
   featureRemainder: [number, number][];
   labels: Labels;
   englishLabels: Labels;
@@ -104,9 +113,18 @@ describe("the shared slideshow contract, in the plugin", () => {
     }
   });
 
-  it("sets strips in the same number of columns", () => {
-    for (const [count, columns] of table.stripColumns) {
-      expect(stripColumns(count)).toBe(columns);
+  it("splits strips into the same rows", () => {
+    for (const [count, rows] of table.stripRows) {
+      expect(stripRows(count)).toEqual(rows);
+    }
+  });
+
+  it("reads pictures' shapes, and holds tall frames back, alike", () => {
+    for (const [width, height, shape] of table.pictureShapes) {
+      expect(pictureShape(width, height)).toBeCloseTo(shape, 4);
+    }
+    for (const [shape, width] of table.heldWidths) {
+      expect(heldWidth(shape)).toBeCloseTo(width, 4);
     }
   });
 });

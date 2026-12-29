@@ -20,7 +20,8 @@
 import {
   FEATURE_IMAGE_COUNT,
   imagesForLayout,
-  stripColumns,
+  STRIP_WRAP_COLUMNS,
+  stripJoinsRows,
   type SlideshowBlock,
   type SlideshowImage
 } from "./slideshow";
@@ -36,7 +37,8 @@ export type SlideshowArrangement =
 /** Masonry's columns: 180 px each on screen, which is three across a note. */
 export const MASONRY_PRINT_COLUMNS = 3;
 
-/** A filmstrip's thumbnails per row on paper, where the screen scrolls them. */
+/** A filmstrip's 4:3 thumbnails per row on paper, where the screen scrolls
+ *  them; it sets how tall they are, and other shapes take more or less room. */
 export const FILMSTRIP_PRINT_THUMBS = 8;
 
 export interface PrintedImage extends SlideshowImage {
@@ -81,8 +83,12 @@ export function slideshowForPrint(block: SlideshowBlock, mode: SlideshowPrintMod
       };
     }
     case "strip": {
-      const columns = stripColumns(all.length);
-      return { arrangement: "strip", images: all.map(at(1 / columns)), columns };
+      // The most a row holds; the prelude splits the series as the screen does.
+      const columns = stripJoinsRows(all.length)
+        ? all.length
+        : Math.max(1, Math.min(all.length, STRIP_WRAP_COLUMNS));
+      // A wide picture takes more of its row than its even share.
+      return { arrangement: "strip", images: all.map(at(Math.min(1, 2 / columns))), columns };
     }
     case "masonry": {
       const columns = Math.min(all.length, MASONRY_PRINT_COLUMNS);

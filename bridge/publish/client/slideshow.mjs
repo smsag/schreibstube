@@ -76,6 +76,34 @@ export function featureDetails(count, active) {
   return details;
 }
 
+/** The shape, width over height, that bounds how tall a frame may stand. */
+const FRAME_SHAPE = 3 / 2;
+
+/** What a picture counts as until it has loaded. */
+const DEFAULT_PICTURE_SHAPE = 4 / 3;
+
+/** A picture's shape as a strip's row counts it; extremes are cropped. */
+export function pictureShape(width, height) {
+  if (!(width > 0) || !(height > 0)) return DEFAULT_PICTURE_SHAPE;
+  return Math.min(4, Math.max(0.4, width / height));
+}
+
+/**
+ * How wide a frame of this shape stands, in percent, to be no taller than a
+ * 3:2 frame at full width; never so narrow that it cannot be used.
+ */
+export function heldWidth(shape) {
+  if (!(shape > 0)) return 100;
+  return Math.min(100, Math.max(40, (shape / FRAME_SHAPE) * 100));
+}
+
+/** Runs `use` with a picture that has loaded, now or once it does. */
+function whenLoaded(img, use) {
+  const known = () => img.naturalWidth > 0 && img.naturalHeight > 0;
+  if (known()) use(img);
+  else img.addEventListener("load", () => known() && use(img), { once: true });
+}
+
 /** The slide a stage scrolled to `scrollLeft` shows, for slides `width` wide. */
 export function slideAt(scrollLeft, width, count) {
   if (width <= 0 || count <= 0) return 0;
@@ -455,6 +483,23 @@ function feature(doc, figure, items, images, view, labels) {
   draw();
 }
 
+/** Gives a strip's items their pictures' shapes, and each row the sum. */
+function shapeRows(figure) {
+  for (const row of figure.querySelectorAll(".slideshow-row")) {
+    const items = [...row.children];
+    const shapes = items.map(() => DEFAULT_PICTURE_SHAPE);
+    items.forEach((item, index) =>
+      whenLoaded(item.querySelector("img"), (img) => {
+        shapes[index] = pictureShape(img.naturalWidth, img.naturalHeight);
+        item.style.setProperty("--slideshow-shape", String(shapes[index]));
+        const shape = shapes.reduce((sum, each) => sum + each, 0);
+        row.style.setProperty("--slideshow-row-shape", String(shape));
+        row.style.setProperty("--slideshow-row-width", `${heldWidth(shape)}%`);
+      })
+    );
+  }
+}
+
 function tiles(doc, figure, items, images, view, labels) {
   let last = 0;
   const expand = button(doc, "slideshow-control", labels.fullscreen, "expand");
@@ -473,6 +518,7 @@ function tiles(doc, figure, items, images, view, labels) {
     item.addEventListener("focus", () => name(index));
   });
   expand.addEventListener("click", () => view.open(last));
+  shapeRows(figure);
 }
 
 function compare(doc, figure, items, view, labels) {
@@ -528,18 +574,13 @@ function compare(doc, figure, items, view, labels) {
   });
 
   // The frame takes the first picture's proportions, so neither side is
-  // stretched; until it has loaded it stands at 3:2.
-  const first = items[0].querySelector("img");
-  const fit = () => {
-    if (first.naturalWidth > 0 && first.naturalHeight > 0) {
-      figure.style.setProperty(
-        "--slideshow-ratio",
-        `${first.naturalWidth} / ${first.naturalHeight}`
-      );
-    }
-  };
-  if (first.complete) fit();
-  else first.addEventListener("load", fit, { once: true });
+  // stretched, and a width that keeps a tall one from filling the screen;
+  // until it has loaded it stands at 3:2.
+  whenLoaded(items[0].querySelector("img"), (first) => {
+    const shape = first.naturalWidth / first.naturalHeight;
+    figure.style.setProperty("--slideshow-ratio", String(shape));
+    figure.style.setProperty("--slideshow-width", `${heldWidth(shape)}%`);
+  });
 
   place(DEFAULT_COMPARE_SPLIT);
 }
@@ -547,7 +588,7 @@ function compare(doc, figure, items, view, labels) {
 /** Turn one block the bridge wrote into the plugin's slideshow. */
 export function enhance(figure, doc = figure.ownerDocument, win = doc.defaultView) {
   if (figure.classList.contains("is-enhanced")) return;
-  const items = [...figure.querySelectorAll(".slideshow-items > .slideshow-item")];
+  const items = [...figure.querySelectorAll(".slideshow-items .slideshow-item")];
   const images = items.map((item) => {
     const img = item.querySelector("img");
     return {

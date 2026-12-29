@@ -315,16 +315,16 @@ columns:)` arranges them, and a template may replace it.
 | Layout      | "Wie in der Notiz"                                                                                                                     | "Alle Bilder untereinander"                                                                                                                         |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `slideshow` | the first picture, text width, description beneath                                                                                     | every picture of the block, one under another at the text's width, each with its description; a page break falls between pictures, never inside one |
-| `filmstrip` | the first picture over every thumbnail, eight to a row                                                                                 | as above                                                                                                                                            |
+| `filmstrip` | the first picture over every thumbnail, whole, eight 4:3 ones to a row                                                                 | as above                                                                                                                                            |
 | `feature`   | the scene (⅔), whole, beside the first two details, cropped                                                                            | as above                                                                                                                                            |
-| `strip`     | equal 4:3 tiles in `stripColumns` columns                                                                                              | as above                                                                                                                                            |
+| `strip`     | whole pictures in rows of one height, split as `stripRows` does                                                                        | as above                                                                                                                                            |
 | `masonry`   | three balanced columns at the pictures' own proportions, read down each column; a series taller than a page goes on in a further block | as above                                                                                                                                            |
 | `compare`   | before and after side by side, each named                                                                                              | as above                                                                                                                                            |
 
 Each picture is read only as large as it prints: the image request carries
 the share of the text width it takes, and `pictureEdge` turns the template's
-`maxPx` into the edge to resize to, never below 400 px. A strip tile a third
-of the page wide is read at a third of the size, which keeps a long filmstrip
+`maxPx` into the edge to resize to, never below 400 px. A thumbnail an
+eighth of the page wide is read at that floor, which keeps a long filmstrip
 inside the job's picture budget. Picture paths are tried the way the screen
 tries them (`linkpathCandidates`), so `my%20photo.png` is found. A picture
 that is not in the vault is left out and named; the rest of the slideshow

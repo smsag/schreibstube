@@ -64,11 +64,18 @@ describe("renderSlideshow", () => {
     }
   });
 
-  it("gives a strip its column count", () => {
-    const five = Array.from({ length: 5 }, () => "![](a.png)").join("\n");
-    expect(renderSlideshow(`layout: strip\n${five}`, resolve).html).toContain(
-      'style="--slideshow-columns: 3"'
-    );
+  it("sets a strip in rows, and four pictures in pairs that can join", () => {
+    const strip = (count) =>
+      renderSlideshow(`layout: strip\n${"![](a.png)\n".repeat(count)}`, resolve).html;
+    const rows = (html) =>
+      html
+        .split('<div class="slideshow-row">')
+        .slice(1)
+        .map((row) => row.match(/<img/g).length);
+    expect(rows(strip(5))).toEqual([3, 2]);
+    expect(strip(5)).not.toContain("is-one-row");
+    expect(rows(strip(4))).toEqual([2, 2]);
+    expect(strip(4)).toContain('class="slideshow slideshow-strip is-one-row"');
   });
 
   it("hands over all of a feature's pictures and a comparison's first two", () => {

@@ -382,6 +382,25 @@ describe("tiles", () => {
   });
 });
 
+describe("a strip's shapes", () => {
+  it("gives each picture its share of the row once it has loaded", () => {
+    const figure = mount(`layout: strip\n${four}`);
+    const [first, second] = figure.querySelectorAll(".slideshow-row");
+    const load = (img, width, height) => {
+      Object.defineProperty(img, "naturalWidth", { value: width });
+      Object.defineProperty(img, "naturalHeight", { value: height });
+      img.dispatchEvent(new Event("load"));
+    };
+    const imgs = first.querySelectorAll("img");
+    load(imgs[0], 500, 1000);
+    load(imgs[1], 500, 1000);
+    expect(first.children[0].style.getPropertyValue("--slideshow-shape")).toBe("0.5");
+    expect(first.style.getPropertyValue("--slideshow-row-shape")).toBe("1");
+    expect(parseFloat(first.style.getPropertyValue("--slideshow-row-width"))).toBeCloseTo(66.667);
+    expect(second.style.getPropertyValue("--slideshow-row-shape")).toBe("");
+  });
+});
+
 describe("compare", () => {
   it("draws a divider in the middle that the keys move", () => {
     const figure = mount("layout: compare\n![Vorher](a.png)\n![Nachher](b.png)");

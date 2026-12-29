@@ -819,8 +819,9 @@ describe("slideshows in the print dialog", () => {
     expect(main()).toContain('#schreibstube-slideshow("strip", ');
     expect(main()).toContain("columns: 3");
     expect(main()).toContain('"assets/Bilder-hafen-alt.png"');
-    // Three tiles across the text: each read at a third of the template's limit.
-    expect(resized.edges).toEqual([534, 534, 534]);
+    // Three to a row: each read at two thirds of the template's limit, since a
+    // wide picture takes more than its even share.
+    expect(resized.edges).toEqual([1067, 1067, 1067]);
   });
 
   it("stacks every picture when the dialog says so", async () => {

@@ -30,10 +30,10 @@ export const MAX_SLIDESHOW_IMAGES = 100;
  * beneath it, for a series long enough that stepping through it blind is a
  * chore. `feature` puts one image large with the next two beside it as
  * details, for a scene the reader should take in at once; a longer series is
- * turned through in the same frame. `strip` sets every image in a row
- * of equal tiles, for a series that makes one statement together; `masonry`
+ * turned through in the same frame. `strip` sets every image in rows
+ * of one height, for a series that makes one statement together; `masonry`
  * shows them all at their own proportions, packed into columns, for pictures
- * that lose too much when cropped to a square. `compare` lays two pictures of
+ * that belong together like a mood board. `compare` lays two pictures of
  * one thing in the same frame under a divider the reader drags across them,
  * for a before and an after.
  *
@@ -55,13 +55,27 @@ export const SLIDESHOW_LAYOUTS: readonly SlideshowLayout[] = [
 
 export const DEFAULT_SLIDESHOW_LAYOUT: SlideshowLayout = "slideshow";
 
-/** A strip wider than this wraps: five equal tiles across a note column are
- *  thumbnails, not pictures. */
+/** How many pictures a wrapped strip sets in a row, on every screen. */
+export const STRIP_WRAP_COLUMNS = 3;
+
+/** The longest strip that stands in one row where there is room for it. */
 export const MAX_STRIP_COLUMNS = 4;
 
-/** What a wrapped strip settles on, so two rows read as one series rather
- *  than a full row over a short one. */
-export const STRIP_WRAP_COLUMNS = 3;
+/** The shape, width over height, that bounds how tall a frame may stand: 3:2,
+ *  which the published site's stage and a feature's scene have as well. */
+export const FRAME_SHAPE = 3 / 2;
+
+/** The narrowest a held-back frame gets, in percent of the note: a divider
+ *  dragged across less is not a comparison any more. */
+export const MIN_HELD_WIDTH = 40;
+
+/** What a picture counts as until it has loaded, and if it never does. */
+export const DEFAULT_PICTURE_SHAPE = 4 / 3;
+
+/** The shapes a strip draws whole. Beyond them, a tall screenshot would be a
+ *  sliver and a panorama would flatten its row, so those are cropped a little. */
+export const MIN_PICTURE_SHAPE = 0.4;
+export const MAX_PICTURE_SHAPE = 4;
 
 /** How many details stand beside the featured image. Two stack into a column
  *  as tall as the large picture; a third would shrink them to stamps. */
@@ -198,15 +212,59 @@ export function parseLayout(value: string): SlideshowLayout | null {
 }
 
 /**
- * How many tiles a strip sets side by side.
+ * How many pictures stand in each row of a strip.
  *
- * Up to four images stand in one row. More than that wraps, and wraps to
- * three rather than four so the rows are alike: six images as two rows of
- * three read as one series, where four over two read as a row and a remainder.
+ * Rows of three, and never one picture alone in the last: a row is filled
+ * edge to edge, so a picture left over would be as large as the row above it.
+ * It takes one from that row instead, and seven are three, two and two.
  */
-export function stripColumns(count: number): number {
-  if (count <= 0) return 1;
-  return count <= MAX_STRIP_COLUMNS ? count : STRIP_WRAP_COLUMNS;
+export function stripRows(count: number): number[] {
+  if (count <= 0) return [];
+  if (count <= STRIP_WRAP_COLUMNS) return [count];
+  const left = count % STRIP_WRAP_COLUMNS;
+  const pairs = left === 1 ? 2 : left === 2 ? 1 : 0;
+  const threes = (count - pairs * 2) / STRIP_WRAP_COLUMNS;
+  return [
+    ...Array.from({ length: threes }, () => STRIP_WRAP_COLUMNS),
+    ...Array.from({ length: pairs }, () => 2)
+  ];
+}
+
+/** Whether a strip's rows stand beside each other where there is room: four
+ *  pictures are one row on a wide note and two pairs on a phone. */
+export function stripJoinsRows(count: number): boolean {
+  return count === MAX_STRIP_COLUMNS;
+}
+
+/** A picture's shape, width over height, as a strip's row counts it. */
+export function pictureShape(width: number, height: number): number {
+  if (!(width > 0) || !(height > 0)) return DEFAULT_PICTURE_SHAPE;
+  return Math.min(MAX_PICTURE_SHAPE, Math.max(MIN_PICTURE_SHAPE, width / height));
+}
+
+/**
+ * The shape of a stage that shows pictures of these shapes one at a time, or
+ * null when none is known.
+ *
+ * As tall as the tallest picture, so the text below never moves, but no
+ * taller than 3:2: one portrait among wide pictures left each of the others
+ * in a frame half empty. Only when every picture is taller than that does the
+ * stage grow, to the widest of them, since no picture then needs less.
+ */
+export function stageShape(shapes: readonly number[]): number | null {
+  const known = shapes.filter((shape) => Number.isFinite(shape) && shape > 0);
+  if (known.length === 0) return null;
+  return Math.max(Math.min(...known), Math.min(FRAME_SHAPE, Math.max(...known)));
+}
+
+/**
+ * How wide a frame of this shape stands, in percent of the note, so that it is
+ * no taller than a 3:2 frame at full width. It gets narrower rather than
+ * cropped, down to a width that can still be used.
+ */
+export function heldWidth(shape: number): number {
+  if (!(shape > 0)) return 100;
+  return Math.min(100, Math.max(MIN_HELD_WIDTH, (shape / FRAME_SHAPE) * 100));
 }
 
 /**

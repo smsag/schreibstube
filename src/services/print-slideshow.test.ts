@@ -47,7 +47,7 @@ describe("slideshowForPrint, as the note shows it", () => {
     const wrapped = slideshowForPrint(block("strip", 7), "layout");
     expect(wrapped.columns).toBe(3);
     expect(wrapped.images).toHaveLength(7);
-    expect(wrapped.images[0]?.width).toBe(1 / 3);
+    expect(wrapped.images[0]?.width).toBe(2 / 3);
   });
 
   it("prints a masonry in three columns, fewer for fewer pictures", () => {

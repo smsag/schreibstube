@@ -123,6 +123,11 @@ export const PRELUDE_SOURCE = `// Defaults the converted note calls. A template 
     align(center, text(size: 0.85em, fill: luma(90), alt))
   }
   let tile(path, w, h) = image(path, width: w, height: h, fit: "cover")
+  // A picture's width over its height; only where a context is known.
+  let shape(path) = {
+    let own = measure(image(path, width: 100pt))
+    own.width / own.height
+  }
   if kind == "single" or kind == "stacked" {
     for (path, alt) in images {
       block(breakable: false, width: 100%, below: 1em, {
@@ -136,7 +141,13 @@ export const PRELUDE_SOURCE = `// Defaults the converted note calls. A template 
       align(center, image(stage.at(0), width: 100%, fit: "contain"))
       caption(stage.at(1))
       let w = (size.width - gap * (columns - 1)) / columns
-      grid(columns: (w,) * columns, gutter: gap, ..thumbs.map(t => tile(t.at(0), w, w * 3 / 4)))
+      // One height, each at its own proportions, wrapping like words.
+      let tall = w * 3 / 4
+      set par(leading: gap, justify: false, first-line-indent: 0pt, hanging-indent: 0pt)
+      thumbs.map(t => {
+        let own = shape(t.at(0)) * tall
+        box(tile(t.at(0), calc.min(calc.max(own, tall * 0.4), tall * 3), tall))
+      }).join(h(gap))
     }))
   } else if kind == "feature" {
     block(breakable: false, width: 100%, layout(size => {
@@ -156,8 +167,28 @@ export const PRELUDE_SOURCE = `// Defaults the converted note calls. A template 
     }))
   } else if kind == "strip" {
     block(breakable: false, width: 100%, layout(size => {
-      let w = (size.width - gap * (columns - 1)) / columns
-      grid(columns: (w,) * columns, gutter: gap, ..images.map(i => tile(i.at(0), w, w * 3 / 4)))
+      // Rows of one height, filled edge to edge, and never one picture alone in
+      // the last: it takes one from the row before. A row of tall pictures is
+      // held back to the height of a 3:2 frame.
+      let rows = images.chunks(columns)
+      if rows.len() > 1 and rows.last().len() == 1 {
+        let tail = rows.pop()
+        let before = rows.pop()
+        rows.push(before.slice(0, -1))
+        rows.push((before.last(), ..tail))
+      }
+      stack(spacing: gap, ..rows.map(row => {
+        let shapes = row.map(i => calc.min(calc.max(shape(i.at(0)), 0.4), 4))
+        let height = calc.min(
+          (size.width - gap * (row.len() - 1)) / shapes.sum(),
+          size.width * 2 / 3,
+        )
+        align(center, grid(
+          columns: shapes.map(s => s * height),
+          gutter: gap,
+          ..row.zip(shapes).map(((i, s)) => tile(i.at(0), s * height, height)),
+        ))
+      }))
     }))
   } else if kind == "masonry" {
     // Balanced columns in reading order, as the screen's CSS columns set them:

@@ -8,8 +8,8 @@ import { registerSlideshow, type SlideshowPictureActions } from "./slideshow";
 
 /**
  * The block as a reader meets it, rendered against the stub: its fullscreen
- * view, the picture buttons it shares with the header, and a feature longer
- * than its frame.
+ * view, the picture buttons it shares with the header, a feature longer
+ * than its frame, and a strip's rows.
  */
 
 const FILES = new Map(
@@ -196,5 +196,32 @@ describe("a feature with more pictures than its frame", () => {
   it("counts nothing when all are on view", () => {
     const block = render("layout: feature\n![a](a.png)\n![b](b.png)\n![c](c.png)");
     expect(block.querySelector(".schreibstube-slideshow-feature-more")).toBeNull();
+  });
+});
+
+describe("a strip's rows", () => {
+  const strip = (names: string): HTMLElement =>
+    render("layout: strip\n" + [...names].map((name) => `![${name}](${name}.png)`).join("\n"));
+  const rows = (block: HTMLElement): HTMLElement[] =>
+    Array.from(block.querySelectorAll<HTMLElement>(".schreibstube-slideshow-strip-row"));
+
+  it("holds three, then two, in the block's order", () => {
+    const sizes = rows(strip("abcde")).map((row) =>
+      Array.from(row.querySelectorAll("img"), (img) => img.alt).join("")
+    );
+    expect(sizes).toEqual(["abc", "de"]);
+  });
+
+  it("shares a row by the pictures' shapes, and holds a tall one back", () => {
+    const [row] = rows(strip("ab"));
+    for (const img of Array.from(row?.querySelectorAll("img") ?? [])) {
+      Object.defineProperty(img, "naturalWidth", { value: 500 });
+      Object.defineProperty(img, "naturalHeight", { value: 1000 });
+      img.dispatchEvent(new Event("load"));
+    }
+    expect(row?.style.getPropertyValue("--schreibstube-row-shape")).toBe("1");
+    expect(parseFloat(row?.style.getPropertyValue("--schreibstube-row-width") ?? "")).toBeCloseTo(
+      66.667
+    );
   });
 });
