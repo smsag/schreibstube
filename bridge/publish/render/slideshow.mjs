@@ -5,6 +5,9 @@
  */
 import { escapeAttribute, escapeHtml } from "./html.mjs";
 import { DEFAULT_LANGUAGE, isGerman } from "./language.mjs";
+// The script's own arithmetic, so a row the page sizes and one the script
+// sizes come out the same.
+import { heldWidth, pictureShape } from "../client/slideshow.mjs";
 
 export const SLIDESHOW_LANGUAGE = "schreibstube-slideshow";
 
@@ -106,15 +109,27 @@ export function stripRows(count) {
 }
 
 /** A strip's items in its rows; every other layout's as they are. */
-function arrange(layout, items) {
+function arrange(layout, items, images) {
   if (layout !== "strip") return items.join("\n");
   let from = 0;
   return stripRows(items.length)
     .map((size) => {
+      const style = rowStyle(images.slice(from, from + size));
       const row = items.slice(from, (from += size));
-      return `<div class="slideshow-row">\n${row.join("\n")}\n</div>`;
+      return `<div class="slideshow-row"${style}>\n${row.join("\n")}\n</div>`;
     })
     .join("\n");
+}
+
+/**
+ * A row's share and width, when the size of one of its pictures is known: the
+ * row then has its height before a picture arrives, and the text below it
+ * stays where the reader found it.
+ */
+function rowStyle(images) {
+  if (!images.some((image) => image.width)) return "";
+  const shape = images.reduce((sum, image) => sum + pictureShape(image.width, image.height), 0);
+  return ` style="--slideshow-row-shape:${shape};--slideshow-row-width:${heldWidth(shape)}%"`;
 }
 
 /**
@@ -162,7 +177,8 @@ export function renderSlideshow(source, resolve, lang = DEFAULT_LANGUAGE) {
   for (const image of parsed.images) {
     const asset = resolve(image.src);
     if (asset && asset.kind !== "video") {
-      published.push({ url: asset.url, alt: image.alt, thumbnail: asset.thumbnail });
+      const { url, thumbnail, width, height } = asset;
+      published.push({ url, alt: image.alt, thumbnail, width, height });
     }
   }
 
@@ -188,14 +204,18 @@ export function renderSlideshow(source, resolve, lang = DEFAULT_LANGUAGE) {
       layout === "filmstrip" && image.thumbnail
         ? ` data-thumbnail="${escapeAttribute(image.thumbnail)}"`
         : "";
-    return `<div class="slideshow-item">${imageTag(image, eager, thumbnail)}${label}</div>`;
+    const shape =
+      layout === "strip" && image.width
+        ? ` style="--slideshow-shape:${pictureShape(image.width, image.height)}"`
+        : "";
+    return `<div class="slideshow-item"${shape}>${imageTag(image, eager, thumbnail)}${label}</div>`;
   });
 
   return {
     html:
       `<figure class="slideshow slideshow-${layout}${joined}" data-layout="${layout}" role="group" ` +
       `aria-label="${escapeAttribute(regionLabel(layout, images.length, lang))}">\n` +
-      `<div class="slideshow-items">\n${arrange(layout, items)}\n</div>\n` +
+      `<div class="slideshow-items">\n${arrange(layout, items, images)}\n</div>\n` +
       `</figure>\n`,
     slideshow: true
   };

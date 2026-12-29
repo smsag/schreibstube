@@ -39,6 +39,7 @@ interface FakeApp {
     read(file: TFile): Promise<string>;
     cachedRead(file: TFile): Promise<string>;
     readBinary(file: TFile): Promise<ArrayBuffer>;
+    getResourcePath(file: TFile): string;
     getAbstractFileByPath(path: string): TFile | null;
     process(file: TFile, apply: (text: string) => string): Promise<string>;
   };
@@ -105,6 +106,7 @@ export function fakeVault({
       getMarkdownFiles: () => [...files.values()].filter((file) => file.extension === "md"),
       read: async (file) => contents.get(file.path) ?? "",
       cachedRead: async (file) => contents.get(file.path) ?? "",
+      getResourcePath: (file) => `app://vault/${file.path}`,
       readBinary: async (file) => {
         const binary = binaries.find((entry) => entry.path === file.path);
         if (!binary) throw new Error(`no binary for ${file.path}`);

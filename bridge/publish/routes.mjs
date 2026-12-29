@@ -32,7 +32,7 @@ import {
   thumbnailPath,
   VIDEO_EXTENSIONS
 } from "./path.mjs";
-import { RENDER_VERSION } from "./render/markdown.mjs";
+import { RENDER_VERSION } from "./render/version.mjs";
 import { buildSite, checkIndex, IndexError, sha256 } from "./site.mjs";
 import { isSafeSvg } from "./svg-guard.mjs";
 import { hasSignature } from "./signatures.mjs";

@@ -141,13 +141,22 @@ export const PRELUDE_SOURCE = `// Defaults the converted note calls. A template 
       align(center, image(stage.at(0), width: 100%, fit: "contain"))
       caption(stage.at(1))
       let w = (size.width - gap * (columns - 1)) / columns
-      // One height, each at its own proportions, wrapping like words.
+      let shapes = thumbs.map(t => calc.min(calc.max(shape(t.at(0)), 0.4), 3))
+      // One height, each at its own proportions.
       let tall = w * 3 / 4
-      set par(leading: gap, justify: false, first-line-indent: 0pt, hanging-indent: 0pt)
-      thumbs.map(t => {
-        let own = shape(t.at(0)) * tall
-        box(tile(t.at(0), calc.min(calc.max(own, tall * 0.4), tall * 3), tall))
-      }).join(h(gap))
+      if thumbs.len() <= columns {
+        // One row, lower where wide pictures would not fit it side by side.
+        tall = calc.min(tall, (size.width - gap * (thumbs.len() - 1)) / shapes.sum())
+        grid(
+          columns: shapes.map(s => s * tall),
+          gutter: gap,
+          ..thumbs.zip(shapes).map(((t, s)) => tile(t.at(0), s * tall, tall)),
+        )
+      } else {
+        // More than a row holds, wrapping like words.
+        set par(leading: gap, justify: false, first-line-indent: 0pt, hanging-indent: 0pt)
+        thumbs.zip(shapes).map(((t, s)) => box(tile(t.at(0), s * tall, tall))).join(h(gap))
+      }
     }))
   } else if kind == "feature" {
     block(breakable: false, width: 100%, layout(size => {
@@ -166,7 +175,7 @@ export const PRELUDE_SOURCE = `// Defaults the converted note calls. A template 
       )
     }))
   } else if kind == "strip" {
-    block(breakable: false, width: 100%, layout(size => {
+    layout(size => {
       // Rows of one height, filled edge to edge, and never one picture alone in
       // the last: it takes one from the row before. A row of tall pictures is
       // held back to the height of a 3:2 frame.
@@ -177,19 +186,21 @@ export const PRELUDE_SOURCE = `// Defaults the converted note calls. A template 
         rows.push(before.slice(0, -1))
         rows.push((before.last(), ..tail))
       }
-      stack(spacing: gap, ..rows.map(row => {
+      // Each row a block of its own, so a strip taller than the page goes on
+      // over the next one between two rows.
+      for row in rows {
         let shapes = row.map(i => calc.min(calc.max(shape(i.at(0)), 0.4), 4))
         let height = calc.min(
           (size.width - gap * (row.len() - 1)) / shapes.sum(),
           size.width * 2 / 3,
         )
-        align(center, grid(
+        block(breakable: false, width: 100%, above: gap, below: gap, align(center, grid(
           columns: shapes.map(s => s * height),
           gutter: gap,
           ..row.zip(shapes).map(((i, s)) => tile(i.at(0), s * height, height)),
-        ))
-      }))
-    }))
+        )))
+      }
+    })
   } else if kind == "masonry" {
     // Balanced columns in reading order, as the screen's CSS columns set them:
     // each picture measured, the series cut into columns of equal height, down

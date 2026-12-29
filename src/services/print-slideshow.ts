@@ -87,8 +87,11 @@ export function slideshowForPrint(block: SlideshowBlock, mode: SlideshowPrintMod
       const columns = stripJoinsRows(all.length)
         ? all.length
         : Math.max(1, Math.min(all.length, STRIP_WRAP_COLUMNS));
-      // A wide picture takes more of its row than its even share.
-      return { arrangement: "strip", images: all.map(at(Math.min(1, 2 / columns))), columns };
+      return {
+        arrangement: "strip",
+        images: all.map(at(stripShare(all.length, columns))),
+        columns
+      };
     }
     case "masonry": {
       const columns = Math.min(all.length, MASONRY_PRINT_COLUMNS);
@@ -102,6 +105,23 @@ export function slideshowForPrint(block: SlideshowBlock, mode: SlideshowPrintMod
       };
   }
 }
+
+/**
+ * The share of the text width a strip's pictures are read at.
+ *
+ * Twice the even share of a row, since a wide picture takes more of its row
+ * than its neighbours. A long strip gives that up again: every picture at
+ * twice the edge is four times the bytes, and thirty screenshots then ran into
+ * the job's picture budget. The share falls with the count so that no strip
+ * holds more pixels than one of `STRIP_FULL_COUNT` pictures at its even share.
+ */
+function stripShare(count: number, columns: number): number {
+  const even = 1 / columns;
+  return Math.min(1, 2 * even, Math.max(even, even * Math.sqrt(STRIP_FULL_COUNT / count)));
+}
+
+/** From this many pictures on, a strip's are read at their even share. */
+export const STRIP_FULL_COUNT = 24;
 
 /**
  * The longest edge a picture needs, given the template's limit for a picture

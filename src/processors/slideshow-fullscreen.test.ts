@@ -69,6 +69,7 @@ beforeAll(() => installObsidianDom());
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
 });
 
 describe("the fullscreen view", () => {
@@ -199,6 +200,53 @@ describe("a feature with more pictures than its frame", () => {
   });
 });
 
+/** Every picture the block probes off-DOM, in order. */
+function probedImages(): HTMLImageElement[] {
+  const probes: HTMLImageElement[] = [];
+  const Real = window.Image;
+  vi.stubGlobal(
+    "Image",
+    class extends Real {
+      constructor() {
+        super();
+        probes.push(this as unknown as HTMLImageElement);
+      }
+    }
+  );
+  return probes;
+}
+
+function answer(img: HTMLImageElement | null | undefined, width: number, height: number): void {
+  if (!img) throw new Error("no such picture");
+  Object.defineProperty(img, "naturalWidth", { value: width });
+  Object.defineProperty(img, "naturalHeight", { value: height });
+  img.dispatchEvent(new Event("load"));
+}
+
+describe("a filmstrip's thumbnails", () => {
+  it("keep the one on stage in view as they load, until the row is scrolled by hand", () => {
+    const block = render("layout: filmstrip\n![a](a.png)\n![b](b.png)\n![c](c.png)");
+    const row = block.querySelector<HTMLElement>(".schreibstube-slideshow-thumbs");
+    if (!row) throw new Error("no thumbnails");
+    const scrollTo = vi.fn();
+    row.scrollTo = scrollTo;
+    const thumbs = Array.from(row.querySelectorAll("img"));
+
+    answer(thumbs[0], 1600, 900);
+    expect(thumbs[0]?.parentElement?.classList.contains("is-loaded")).toBe(true);
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    press(block.querySelector(`[aria-label="${t().slideshow.previous}"]`));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    answer(thumbs[1], 1600, 900);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+
+    row.dispatchEvent(new Event("wheel"));
+    answer(thumbs[2], 1600, 900);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("a strip's rows", () => {
   const strip = (names: string): HTMLElement =>
     render("layout: strip\n" + [...names].map((name) => `![${name}](${name}.png)`).join("\n"));
@@ -213,12 +261,16 @@ describe("a strip's rows", () => {
   });
 
   it("shares a row by the pictures' shapes, and holds a tall one back", () => {
+    const probes = probedImages();
     const [row] = rows(strip("ab"));
-    for (const img of Array.from(row?.querySelectorAll("img") ?? [])) {
-      Object.defineProperty(img, "naturalWidth", { value: 500 });
-      Object.defineProperty(img, "naturalHeight", { value: 1000 });
-      img.dispatchEvent(new Event("load"));
-    }
+    // Before any tile has loaded, and only once both are known: the row moves
+    // once, early, and not under a reader who has scrolled to it.
+    answer(probes[0], 500, 1000);
+    expect(row?.style.getPropertyValue("--schreibstube-row-shape")).toBe("");
+    answer(probes[1], 500, 1000);
+    expect((row?.children[0] as HTMLElement).style.getPropertyValue("--schreibstube-shape")).toBe(
+      "0.5"
+    );
     expect(row?.style.getPropertyValue("--schreibstube-row-shape")).toBe("1");
     expect(parseFloat(row?.style.getPropertyValue("--schreibstube-row-width") ?? "")).toBeCloseTo(
       66.667

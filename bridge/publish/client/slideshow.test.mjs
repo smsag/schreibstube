@@ -382,6 +382,33 @@ describe("tiles", () => {
   });
 });
 
+describe("a filmstrip's row of thumbnails", () => {
+  it("keeps the one on stage in view as they load, until it is scrolled by hand", () => {
+    const figure = mount(`layout: filmstrip\n${four}`);
+    const row = figure.querySelector(".slideshow-thumbs");
+    const thumbs = [...row.children];
+    // The row stands 600 px from the page's edge, as in a centred column.
+    let edge = 900;
+    row.getBoundingClientRect = () => ({ left: 600, right: 800 });
+    thumbs[3].getBoundingClientRect = () => ({
+      left: edge - 72 - row.scrollLeft,
+      right: edge - row.scrollLeft
+    });
+    thumbs[3].click();
+    expect(row.scrollLeft).toBe(100);
+
+    edge = 950;
+    thumbs[1].querySelector("img").dispatchEvent(new Event("load"));
+    expect(thumbs[1].classList.contains("is-loaded")).toBe(true);
+    expect(row.scrollLeft).toBe(150);
+
+    row.dispatchEvent(new Event("wheel"));
+    edge = 1000;
+    thumbs[2].querySelector("img").dispatchEvent(new Event("load"));
+    expect(row.scrollLeft).toBe(150);
+  });
+});
+
 describe("a strip's shapes", () => {
   it("gives each picture its share of the row once it has loaded", () => {
     const figure = mount(`layout: strip\n${four}`);

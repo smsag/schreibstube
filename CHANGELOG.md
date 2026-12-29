@@ -5,7 +5,9 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 
 The bridge moves from 3.6.0 to 3.7.0, which is the version to deploy after
-1.94.0. The protocol is unchanged.
+1.94.0. The protocol moves from 10 to 11: the plugin now tells the bridge how
+large a `strip`'s pictures are, so the text below one does not jump while a
+page loads. An older bridge ignores the sizes and publishes as before.
 
 ### Changed
 

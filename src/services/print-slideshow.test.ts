@@ -3,7 +3,8 @@ import {
   FILMSTRIP_PRINT_THUMBS,
   MASONRY_PRINT_COLUMNS,
   pictureEdge,
-  slideshowForPrint
+  slideshowForPrint,
+  STRIP_FULL_COUNT
 } from "./print-slideshow";
 import type { SlideshowBlock, SlideshowLayout } from "./slideshow";
 
@@ -47,7 +48,20 @@ describe("slideshowForPrint, as the note shows it", () => {
     const wrapped = slideshowForPrint(block("strip", 7), "layout");
     expect(wrapped.columns).toBe(3);
     expect(wrapped.images).toHaveLength(7);
-    expect(wrapped.images[0]?.width).toBe(2 / 3);
+    // Twice its even share of the row, as long as the strip is short.
+    expect(slideshowForPrint(block("strip", 6), "layout").images[0]?.width).toBe(2 / 3);
+  });
+
+  it("reads a long strip smaller, so it holds no more pixels than one of 24 did", () => {
+    const pixels = (count: number): number =>
+      slideshowForPrint(block("strip", count), "layout").images.reduce(
+        (sum, image) => sum + image.width ** 2,
+        0
+      );
+    for (let count = 5; count <= STRIP_FULL_COUNT; count++) {
+      expect(pixels(count)).toBeLessThanOrEqual(STRIP_FULL_COUNT / 9 + 1e-9);
+    }
+    expect(slideshowForPrint(block("strip", 30), "layout").images[0]?.width).toBeCloseTo(1 / 3);
   });
 
   it("prints a masonry in three columns, fewer for fewer pictures", () => {

@@ -230,9 +230,34 @@ class Slideshow extends MarkdownRenderChild {
           const thumb = this.tile(thumbStrip, "schreibstube-slideshow-thumb", () => goTo(index));
           fillTile(thumb, img, t().slideshow.showImage(index + 1));
           thumb.toggleClass("is-active", index === 0);
+          // It takes its picture's width now, which moves every one after it.
+          thumb.querySelector("img")?.addEventListener("load", () => {
+            thumb.addClass("is-loaded");
+            if (following) showThumb();
+          });
           return thumb;
         })
       : [];
+
+    // The row follows the picture on stage until the reader scrolls it by hand:
+    // from then on a thumbnail that loads must not pull it back.
+    let following = false;
+    const showThumb = (): void => {
+      const thumb = thumbEls[current];
+      if (!thumbStrip || !thumb) return;
+      // Scrolled by hand: scrollIntoView would scroll the note as well, to
+      // bring the strip into view, every time the picture changes. Measured
+      // against the row itself, wherever on the page the row stands.
+      const box = thumb.getBoundingClientRect();
+      const row = thumbStrip.getBoundingClientRect();
+      thumbStrip.scrollTo({
+        left: thumbStrip.scrollLeft + box.left - row.left - (row.width - box.width) / 2,
+        behavior: "smooth"
+      });
+    };
+    for (const type of ["pointerdown", "wheel", "touchstart"]) {
+      thumbStrip?.addEventListener(type, () => (following = false), { passive: true });
+    }
 
     // Probe every image off-DOM before assigning any src, then lock the track's
     // aspect-ratio to one that suits them all. Without this, text below the block jumps
@@ -264,16 +289,9 @@ class Slideshow extends MarkdownRenderChild {
       caption.textContent = images[current]?.alt ?? "";
       showButtons(images[current]);
 
-      const thumb = thumbEls[current];
-      if (thumbStrip && thumb) {
-        thumb.addClass("is-active");
-        // Scrolled by hand: scrollIntoView would scroll the note as well, to
-        // bring the strip into view, every time the picture changes.
-        thumbStrip.scrollTo({
-          left: thumb.offsetLeft - (thumbStrip.clientWidth - thumb.offsetWidth) / 2,
-          behavior: "smooth"
-        });
-      }
+      thumbEls[current]?.addClass("is-active");
+      following = true;
+      showThumb();
     };
 
     track.addEventListener("dblclick", () => {
@@ -377,13 +395,13 @@ class Slideshow extends MarkdownRenderChild {
         this.openFullscreen(images, index)
       );
       fillTile(tile, img, t().slideshow.showImage(index + 1));
-      if (row) shapeWhenLoaded(tile, row);
       const name = (): void => {
         caption.textContent = img.alt;
       };
       tile.addEventListener("pointerenter", name);
       tile.addEventListener("focus", name);
     });
+    shapeRows(rows, images);
     const clear = (): void => {
       caption.textContent = "";
     };
@@ -833,27 +851,43 @@ function stripRowEls(strip: HTMLElement, count: number): HTMLElement[] {
 }
 
 /**
- * Gives a strip's tile its picture's shape once that is known. The picture is
- * fetched only as it nears the screen, so the tile stands at the stylesheet's
- * shape until then; the row counts it the same way.
+ * Gives the tiles of a strip their pictures' shapes, a row at a time.
+ *
+ * Probed off-DOM at once, as the stage's pictures are, not as each nears the
+ * screen: a row takes its height from its shapes, and one that grew while it
+ * was being scrolled to pushed the text being read down the page. A row waits
+ * for all its pictures, so it moves once; one that cannot be read counts as
+ * the stylesheet's 4:3.
  */
-function shapeWhenLoaded(tile: HTMLElement, row: HTMLElement): void {
-  const img = tile.querySelector("img");
-  img?.addEventListener("load", () => {
-    tile.style.setProperty(
-      "--schreibstube-shape",
-      String(pictureShape(img.naturalWidth, img.naturalHeight))
-    );
-    const shape = Array.from(row.children).reduce(
-      (sum, el) =>
-        sum +
-        (Number((el as HTMLElement).style.getPropertyValue("--schreibstube-shape")) ||
-          DEFAULT_PICTURE_SHAPE),
-      0
-    );
-    row.style.setProperty("--schreibstube-row-shape", String(shape));
-    row.style.setProperty("--schreibstube-row-width", `${heldWidth(shape)}%`);
-  });
+function shapeRows(rows: HTMLElement[], images: ResolvedImage[]): void {
+  for (const row of new Set(rows)) {
+    const shown = images.filter((_, index) => rows[index] === row);
+    const shapes = shown.map(() => DEFAULT_PICTURE_SHAPE);
+    let settled = 0;
+    const settle = (): void => {
+      settled += 1;
+      if (settled < shown.length) return;
+      shapes.forEach((shape, index) => {
+        (row.children[index] as HTMLElement).style.setProperty(
+          "--schreibstube-shape",
+          String(shape)
+        );
+      });
+      const shape = shapes.reduce((sum, each) => sum + each, 0);
+      row.style.setProperty("--schreibstube-row-shape", String(shape));
+      row.style.setProperty("--schreibstube-row-width", `${heldWidth(shape)}%`);
+    };
+    shown.forEach((image, index) => {
+      if (image.url === "") return settle();
+      const probe = new Image();
+      probe.addEventListener("load", () => {
+        shapes[index] = pictureShape(probe.naturalWidth, probe.naturalHeight);
+        settle();
+      });
+      probe.addEventListener("error", settle);
+      probe.src = image.url;
+    });
+  }
 }
 
 /**

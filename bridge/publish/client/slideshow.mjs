@@ -332,19 +332,27 @@ function stage(doc, win, figure, items, images, view, labels) {
   const next = button(doc, "slideshow-control", labels.next, "next");
   const caption = header(doc, figure, [expand, prev, next]);
 
+  // The row follows the picture on stage until the reader scrolls it by hand:
+  // from then on a thumbnail that loads must not pull it back.
+  let following = false;
+  const showThumb = () => {
+    const thumb = thumbs[current];
+    if (!thumb) return;
+    // Scrolled within the row only; scrollIntoView would move the page.
+    // Measured against the row, wherever on the page the row stands.
+    const row = thumb.parentElement;
+    const box = thumb.getBoundingClientRect();
+    const frame = row.getBoundingClientRect();
+    if (box.left < frame.left) row.scrollLeft += box.left - frame.left;
+    else if (box.right > frame.right) row.scrollLeft += box.right - frame.right;
+  };
+
   const mark = (index) => {
     current = index;
     caption.textContent = images[index].alt;
     thumbs.forEach((thumb, i) => thumb.setAttribute("aria-current", String(i === index)));
-    const thumb = thumbs[index];
-    if (thumb) {
-      // Scrolled within the row only; scrollIntoView would move the page.
-      const row = thumb.parentElement;
-      if (thumb.offsetLeft < row.scrollLeft) row.scrollLeft = thumb.offsetLeft;
-      else if (thumb.offsetLeft + thumb.offsetWidth > row.scrollLeft + row.clientWidth) {
-        row.scrollLeft = thumb.offsetLeft + thumb.offsetWidth - row.clientWidth;
-      }
-    }
+    following = true;
+    showThumb();
   };
 
   // While a control is scrolling the stage to a picture, the pictures it
@@ -386,14 +394,22 @@ function stage(doc, win, figure, items, images, view, labels) {
         image.alt ? `${labels.showImage(index + 1)}: ${image.alt}` : labels.showImage(index + 1)
       );
       const img = doc.createElement("img");
-      img.src = image.thumbnail || image.src;
       img.alt = "";
       img.loading = "lazy";
+      // It takes its picture's width then, which moves every one after it.
+      img.addEventListener("load", () => {
+        thumb.classList.add("is-loaded");
+        if (following) showThumb();
+      });
+      img.src = image.thumbnail || image.src;
       thumb.appendChild(img);
       thumb.addEventListener("click", () => goTo(index));
       row.appendChild(thumb);
       return thumb;
     });
+    for (const type of ["pointerdown", "wheel", "touchstart"]) {
+      row.addEventListener(type, () => (following = false), { passive: true });
+    }
     figure.appendChild(row);
   }
 
@@ -487,7 +503,10 @@ function feature(doc, figure, items, images, view, labels) {
 function shapeRows(figure) {
   for (const row of figure.querySelectorAll(".slideshow-row")) {
     const items = [...row.children];
-    const shapes = items.map(() => DEFAULT_PICTURE_SHAPE);
+    // What the page already says of a picture stands until that one loads.
+    const shapes = items.map(
+      (item) => Number(item.style.getPropertyValue("--slideshow-shape")) || DEFAULT_PICTURE_SHAPE
+    );
     items.forEach((item, index) =>
       whenLoaded(item.querySelector("img"), (img) => {
         shapes[index] = pictureShape(img.naturalWidth, img.naturalHeight);

@@ -3367,8 +3367,10 @@
   margin-inline: auto;
 }
 
+/* Ten times the shape: factors that add up to less than one, as two phone
+   screenshots' do, would share out only that part of the row. */
 .schreibstube-slideshow-strip-tile {
-  flex: var(--schreibstube-shape, 1.3333) 1 0;
+  flex: calc(var(--schreibstube-shape, 1.3333) * 10) 1 0;
   min-width: 0;
   aspect-ratio: var(--schreibstube-shape, 1.3333);
 }
@@ -3401,12 +3403,18 @@
 
 .schreibstube-slideshow-thumb {
   flex: 0 0 auto;
-  min-width: 24px;
+  min-width: 72px;
   max-width: 160px;
   height: 54px;
   border-bottom: 2px solid transparent;
   opacity: 0.55;
   transition: opacity 0.15s ease;
+}
+
+/* Until its picture is there a thumbnail holds a 4:3 one's place, so the row
+   is about as long as it will be and can be scrolled to the right spot. */
+.schreibstube-slideshow-thumb.is-loaded {
+  min-width: 24px;
 }
 
 /* At its own proportions, so a portrait can be told from a banner. The height
@@ -3490,11 +3498,18 @@
 .schreibstube-slideshow-compare-label {
   position: absolute;
   bottom: 0.5rem;
+  box-sizing: border-box;
+  /* Half the frame each, less the edge: in a tall pair's narrow frame the two
+     would lie on top of each other. */
+  max-width: calc(50% - 0.75rem);
   padding: 0.1rem 0.4rem;
+  overflow: hidden;
   border-radius: var(--radius-s);
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   font-size: var(--font-ui-smaller);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   pointer-events: none;
 }
 

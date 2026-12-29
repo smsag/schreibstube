@@ -1,3 +1,4 @@
+import { RENDER_VERSION } from "./render/version.mjs";
 import { describe, expect, it } from "vitest";
 import { createRenderer, renderMarkdown } from "./render/markdown.mjs";
 import { notePage } from "./render/page.mjs";
@@ -170,8 +171,12 @@ describe("a slideshow in a note", () => {
   it("loads the stylesheet and the script on that page only", () => {
     const note = { title: "T", date: "", description: "" };
     const withShow = notePage({ note, body: "", siteTitle: "S", usedSlideshow: true });
-    expect(withShow).toContain('<link rel="stylesheet" href="../assets/slideshow.css">');
-    expect(withShow).toContain('<script type="module" src="../assets/slideshow.js"></script>');
+    expect(withShow).toContain(
+      `<link rel="stylesheet" href="../assets/slideshow.css?v=${RENDER_VERSION}">`
+    );
+    expect(withShow).toContain(
+      `<script type="module" src="../assets/slideshow.js?v=${RENDER_VERSION}"></script>`
+    );
     const without = notePage({ note, body: "", siteTitle: "S" });
     expect(without).not.toContain("slideshow");
   });
@@ -210,6 +215,22 @@ describe("buildSite", () => {
     );
     expect(bare.has("assets/slideshow.js")).toBe(false);
     expect(bare.has("assets/slideshow.css")).toBe(false);
+  });
+
+  it("gives a strip's row its height from the sizes the plugin sent", async () => {
+    const tiles = block("layout: strip", "![Eins](Bilder/a.png)", "![Zwei](Bilder/b.png)");
+    const page = async (index) => {
+      const files = await buildSite(
+        { siteTitle: "S", notes: [note(tiles, "show")], assets: index },
+        new Map([[sha256(tiles), tiles]])
+      );
+      return files.get("show/index.html").toString();
+    };
+    const sized = await page(assets.map((asset) => ({ ...asset, width: 1000, height: 2000 })));
+    expect(sized.match(/class="slideshow-item" style="--slideshow-shape:0\.5"/g)).toHaveLength(2);
+    expect(sized).toMatch(/--slideshow-row-shape:1;--slideshow-row-width:66\.6+7?%/);
+    // A plugin that sends no sizes leaves it to the script.
+    expect(await page(assets)).not.toContain("--slideshow-");
   });
 });
 
