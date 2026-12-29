@@ -4,7 +4,7 @@ import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import { referencedAttachments } from "./publish-index";
 import { MAX_THUMBNAIL_BYTES, thumbnailType } from "./publish-thumbnail";
-import { imagesForLayout, parseSlideshow, stripColumns } from "./slideshow";
+import { featureRemainder, imagesForLayout, parseSlideshow, stripColumns } from "./slideshow";
 
 /**
  * The slideshow block is read here, in the vault, and again by the bridge for
@@ -38,6 +38,7 @@ interface Labels {
 const table = JSON.parse(readFileSync("contracts/slideshow-cases.json", "utf8")) as {
   cases: Case[];
   stripColumns: [number, number][];
+  featureRemainder: [number, number][];
   labels: Labels;
   englishLabels: Labels;
   thumbnails: { maxBytes: number; types: [string, string | null][] };
@@ -95,6 +96,12 @@ describe("the shared slideshow contract, in the plugin", () => {
       expect(made === null ? null : extension[made]).toBe(type);
     }
     expect(MAX_THUMBNAIL_BYTES).toBe(table.thumbnails.maxBytes);
+  });
+
+  it("counts the same pictures waiting behind a feature", () => {
+    for (const [count, waiting] of table.featureRemainder) {
+      expect(featureRemainder(count)).toBe(waiting);
+    }
   });
 
   it("sets strips in the same number of columns", () => {

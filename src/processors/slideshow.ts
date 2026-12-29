@@ -5,6 +5,7 @@ import {
   compareSplitAt,
   DEFAULT_COMPARE_SPLIT,
   featureDetails,
+  featureRemainder,
   imagesForLayout,
   linkpathCandidates,
   parseSlideshow,
@@ -293,7 +294,8 @@ class Slideshow extends MarkdownRenderChild {
   /**
    * One scene, several details: the featured image large, the next two beside
    * it as tiles that bring themselves forward when pressed. The header carries
-   * the featured image's alt text, as the stage's does.
+   * the featured image's alt text, as the stage's does. The last detail counts
+   * the pictures still waiting, which nothing else on screen would mention.
    */
   private renderFeature(wrapper: HTMLElement, images: ResolvedImage[]): void {
     const header = wrapper.createEl("div", { cls: "schreibstube-slideshow-header" });
@@ -324,6 +326,7 @@ class Slideshow extends MarkdownRenderChild {
       return { tile, setTarget: (index: number) => (target = index) };
     });
 
+    const waiting = featureRemainder(images.length);
     const goTo = (next: number): void => {
       current = stepIndex(current, next - current, images.length);
       fillTile(main, images[current], t().slideshow.fullscreen);
@@ -332,6 +335,14 @@ class Slideshow extends MarkdownRenderChild {
         if (!detail) return;
         detail.setTarget(index);
         fillTile(detail.tile, images[index], t().slideshow.showImage(index + 1));
+        if (waiting > 0 && slot === details.length - 1) {
+          // For the eye only: the block's own label already says how many.
+          detail.tile.createSpan({
+            cls: "schreibstube-slideshow-feature-more",
+            text: `+${waiting}`,
+            attr: { "aria-hidden": "true" }
+          });
+        }
       });
       caption.textContent = images[current]?.alt ?? "";
       showButtons(images[current]);

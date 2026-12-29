@@ -58,11 +58,19 @@ export function stepIndex(active, step, count) {
   return (((active + step) % count) + count) % count;
 }
 
+/** How many pictures a feature has on view: one scene and two details. */
+export const FEATURE_IMAGE_COUNT = 3;
+
+/** How many wait beyond those, which the last detail says as `+4`. */
+export function featureRemainder(count) {
+  return Math.max(0, count - FEATURE_IMAGE_COUNT);
+}
+
 /** The details beside the featured image: the next two after it, wrapping. */
 export function featureDetails(count, active) {
   if (count <= 1) return [];
   const details = [];
-  for (let step = 1; step <= Math.min(2, count - 1); step += 1) {
+  for (let step = 1; step <= Math.min(FEATURE_IMAGE_COUNT - 1, count - 1); step += 1) {
     details.push(stepIndex(active, step, count));
   }
   return details;
@@ -395,8 +403,21 @@ function feature(doc, figure, items, images, view, labels) {
   const prev = button(doc, "slideshow-control", labels.previous, "previous");
   const next = button(doc, "slideshow-control", labels.next, "next");
   const caption = header(doc, figure, [expand, prev, next]);
-  const slots = items.map((item) => item.querySelector("img"));
+  // The frame has three places and the series is turned through them; the
+  // items past the third only bring their pictures, and stay hidden.
+  const places = items.slice(0, FEATURE_IMAGE_COUNT);
+  const slots = places.map((item) => item.querySelector("img"));
   let shown = [];
+
+  const waiting = featureRemainder(images.length);
+  if (waiting > 0) {
+    const more = doc.createElement("span");
+    more.className = "slideshow-more";
+    // For the eye only: the block's own label already says how many.
+    more.setAttribute("aria-hidden", "true");
+    more.textContent = `+${waiting}`;
+    places[places.length - 1].appendChild(more);
+  }
 
   const draw = () => {
     shown = [active, ...featureDetails(images.length, active)];
@@ -404,7 +425,7 @@ function feature(doc, figure, items, images, view, labels) {
       slots[slot].src = images[index].src;
       slots[slot].alt = images[index].alt;
       const label = slot === 0 ? labels.fullscreen : labels.showImage(index + 1);
-      items[slot].setAttribute(
+      places[slot].setAttribute(
         "aria-label",
         images[index].alt ? `${label}: ${images[index].alt}` : label
       );
@@ -412,7 +433,7 @@ function feature(doc, figure, items, images, view, labels) {
     caption.textContent = images[active].alt;
   };
 
-  items.forEach((item, slot) => {
+  places.forEach((item, slot) => {
     makeTile(item, "", () => {
       if (slot === 0) view.open(active);
       else {

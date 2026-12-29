@@ -318,21 +318,13 @@ describe("linkpathCandidates", () => {
 describe("imagesForLayout", () => {
   const five = ["a", "b", "c", "d", "e"];
 
-  it("gives a feature its first three images and leaves the rest out", () => {
-    expect(imagesForLayout("feature", five)).toEqual(["a", "b", "c"]);
-  });
-
-  it("keeps a shorter feature whole", () => {
-    expect(imagesForLayout("feature", ["a", "b"])).toEqual(["a", "b"]);
-  });
-
   it("gives a comparison the first two images and leaves the rest out", () => {
     expect(imagesForLayout("compare", five)).toEqual(["a", "b"]);
     expect(imagesForLayout("compare", ["a", "b"])).toEqual(["a", "b"]);
   });
 
   it("gives every other layout all of them", () => {
-    for (const layout of ["slideshow", "filmstrip", "strip", "masonry"] as const) {
+    for (const layout of ["slideshow", "filmstrip", "feature", "strip", "masonry"] as const) {
       expect(imagesForLayout(layout, five)).toEqual(five);
     }
   });

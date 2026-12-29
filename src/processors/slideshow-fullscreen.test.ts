@@ -8,11 +8,15 @@ import { registerSlideshow, type SlideshowPictureActions } from "./slideshow";
 
 /**
  * The block as a reader meets it, rendered against the stub: its fullscreen
- * view, and the picture buttons it shares with the header.
+ * view, the picture buttons it shares with the header, and a feature longer
+ * than its frame.
  */
 
 const FILES = new Map(
-  ["a.png", "b.png", "c.png"].map((path) => [path, new StubFile(path) as unknown as TFile])
+  ["a.png", "b.png", "c.png", "d.png", "e.png"].map((path) => [
+    path,
+    new StubFile(path) as unknown as TFile
+  ])
 );
 
 type Processor = (source: string, el: HTMLElement, ctx: unknown) => void;
@@ -157,5 +161,40 @@ describe("a gallery's pictures", () => {
       expect(img.getAttribute("loading")).toBe("lazy");
       expect(img.getAttribute("decoding")).toBe("async");
     }
+  });
+});
+
+describe("a feature with more pictures than its frame", () => {
+  const five = ["a", "b", "c", "d", "e"].map((name) => `![${name}](${name}.png)`).join("\n");
+  const shown = (block: HTMLElement): string[] =>
+    Array.from(block.querySelectorAll<HTMLImageElement>(".schreibstube-slideshow-tile img")).map(
+      (img) => img.alt
+    );
+
+  it("turns through every one of them, three at a time", () => {
+    const block = render(`layout: feature\n${five}`);
+    const next = block.querySelector(`[aria-label="${t().slideshow.next}"]`);
+    const seen = [0, 1, 2, 3, 4].map(() => {
+      const now = shown(block).join("");
+      press(next);
+      return now;
+    });
+    expect(seen).toEqual(["abc", "bcd", "cde", "dea", "eab"]);
+    expect(shown(block).join("")).toBe("abc");
+  });
+
+  it("counts the waiting ones on the last detail, wherever it is turned to", () => {
+    const block = render(`layout: feature\n${five}`);
+    press(block.querySelector(`[aria-label="${t().slideshow.next}"]`));
+    const more = block.querySelectorAll(".schreibstube-slideshow-feature-more");
+    expect(more).toHaveLength(1);
+    expect(more[0]?.textContent).toBe("+2");
+    const details = block.querySelectorAll(".schreibstube-slideshow-feature-detail");
+    expect(more[0]?.parentElement).toBe(details[1]);
+  });
+
+  it("counts nothing when all are on view", () => {
+    const block = render("layout: feature\n![a](a.png)\n![b](b.png)\n![c](c.png)");
+    expect(block.querySelector(".schreibstube-slideshow-feature-more")).toBeNull();
   });
 });

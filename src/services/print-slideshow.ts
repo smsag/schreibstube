@@ -7,7 +7,7 @@
  *
  * - `layout`, the default: the block as it stands on screen before anybody
  *   touches it. A stage shows its first picture; a filmstrip its first picture
- *   over the row of thumbnails; a feature its scene and two details; a strip,
+ *   over the row of thumbnails; a feature its scene and first two details; a strip,
  *   a masonry and a comparison all their pictures, arranged as on screen.
  * - `stacked`: every picture of the block, one under the other at the width of
  *   the text, each with its description — the series as a series.
@@ -18,6 +18,7 @@
  * `schreibstube-slideshow`, which a template may replace.
  */
 import {
+  FEATURE_IMAGE_COUNT,
   imagesForLayout,
   stripColumns,
   type SlideshowBlock,
@@ -72,7 +73,7 @@ export function slideshowForPrint(block: SlideshowBlock, mode: SlideshowPrintMod
       };
     }
     case "feature": {
-      const [main, ...details] = imagesForLayout("feature", all);
+      const [main, ...details] = all.slice(0, FEATURE_IMAGE_COUNT);
       return {
         arrangement: "feature",
         images: [...(main ? [at(2 / 3)(main)] : []), ...details.map(at(1 / 3))],

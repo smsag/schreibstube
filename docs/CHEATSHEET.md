@@ -284,14 +284,14 @@ layout: compare
 ```
 ````
 
-| `layout:`   | Use it for                                                         |
-| ----------- | ------------------------------------------------------------------ |
-| `slideshow` | one picture at a time, the reader steps through (default)          |
-| `filmstrip` | the same with thumbnails, for a longer series                      |
-| `feature`   | one large picture beside two details (first three pictures)        |
-| `strip`     | all pictures in a row of equal tiles, a series that says one thing |
-| `masonry`   | all pictures at their own proportions, like a mood board           |
-| `compare`   | before and after under a divider (first two pictures)              |
+| `layout:`   | Use it for                                                           |
+| ----------- | -------------------------------------------------------------------- |
+| `slideshow` | one picture at a time, the reader steps through (default)            |
+| `filmstrip` | the same with thumbnails, for a longer series                        |
+| `feature`   | one large picture, uncropped, beside the next two; steps through all |
+| `strip`     | all pictures in a row of equal tiles, a series that says one thing   |
+| `masonry`   | all pictures at their own proportions, like a mood board             |
+| `compare`   | before and after under a divider (first two pictures)                |
 
 - One `![Alt](file)` per line, at least two; `![[…]]` is refused, `//` is a
   comment. `Foto (1).jpg` names work; a `"Title"` or `|300` size is ignored.

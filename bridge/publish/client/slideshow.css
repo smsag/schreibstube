@@ -104,6 +104,12 @@
   contain: size;
 }
 
+/* The frame shows three; the script turns a longer series through them. Hidden
+   before it runs as well, so the page does not jump when it does. */
+.slideshow-feature .slideshow-item:nth-child(n + 4) {
+  display: none;
+}
+
 /* With one detail, it takes the whole column. Wide screens only: this rule
    out-ranks the phone's, and there it put the detail above the scene. */
 @media (min-width: 601px) {
@@ -124,6 +130,31 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Whole, where the details are cropped: the scene is the picture being read,
+   and a diagram that loses its edges loses its labels. */
+.slideshow-feature .slideshow-item:first-child img {
+  object-fit: contain;
+}
+
+/* The ground the count below is placed on. */
+.slideshow-feature .slideshow-item {
+  position: relative;
+}
+
+/* How many pictures wait beyond the three on view. */
+.slideshow-more {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--slideshow-radius);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 .slideshow-strip .slideshow-items {

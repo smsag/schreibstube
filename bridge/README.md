@@ -29,6 +29,7 @@ route that does not exist yet.
 
 | Bridge | Protocol | Plugin          | Notes                                                                                                                                                         |
 | ------ | -------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3.7.x  | 10       | 1.8.0 and later | A `feature` slideshow steps through all its pictures and shows the large one whole; render version 12                                                         |
 | 3.6.x  | 10       | 1.8.0 and later | An open link gets three words and a number, which a plugin up to 1.93.0 does not read; a protected link's title and path sealed; render version 11 from 3.6.1 |
 | 3.5.x  | 10       | 1.8.0 and later | Start page, footer note, page language, playing videos; render version 10; see Start page                                                                     |
 | 3.4.x  | 9        | 1.8.0 and later | `:folder:` in a link's words and in the index is drawn as the icon; render version 8                                                                          |

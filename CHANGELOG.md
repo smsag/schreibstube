@@ -4,8 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-The bridge moves from 3.6.0 to 3.6.1, which is the version to deploy after
+The bridge moves from 3.6.0 to 3.7.0, which is the version to deploy after
 1.94.0. The protocol is unchanged.
+
+### Changed
+
+- **A `feature` slideshow takes as many pictures as you give it.** It used the block's first three and silently left out the rest. Previous and next, the arrow keys, a swipe or a press on a detail now turn through the whole series in the same frame, so the block is no taller for ten pictures than for three, and the last detail says how many are waiting (`+7`). A note that already lists more than three shows them all now. On paper it is still the first three; "Alle Bilder untereinander" prints every one. The published site does the same with bridge 3.7.0, which renders every page afresh on the next publish.
+- **The large picture of a `feature` slideshow is shown whole.** It was cropped to 3:2, which cut the edges and labels off diagrams. A picture of another shape now stands in the frame with space beside or above it, in the note, on paper and on the published site; the two details are still cropped to fill their tiles.
 
 ### Security
 

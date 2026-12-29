@@ -71,10 +71,10 @@ describe("renderSlideshow", () => {
     );
   });
 
-  it("shows a feature's first three and a comparison's first two", () => {
+  it("hands over all of a feature's pictures and a comparison's first two", () => {
     const four = "![](a.png)\n![](b.png)\n![](c.png)\n![](a.png)";
     expect(renderSlideshow(`layout: feature\n${four}`, resolve).html.match(/<img/g)).toHaveLength(
-      3
+      4
     );
     expect(renderSlideshow(`layout: compare\n${four}`, resolve).html.match(/<img/g)).toHaveLength(
       2

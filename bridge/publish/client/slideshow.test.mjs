@@ -341,15 +341,37 @@ describe("tiles", () => {
 
   it("brings a feature's detail forward when it is pressed", () => {
     const figure = mount(`layout: feature\n${four}`);
-    const slots = [...figure.querySelectorAll(".slideshow-item img")];
+    const slots = [...figure.querySelectorAll(".slideshow-tile img")];
     expect(slots.map((img) => img.getAttribute("src"))).toEqual(["a.png", "b.png", "c.png"]);
 
     figure.querySelectorAll(".slideshow-tile")[2].click();
-    expect(slots.map((img) => img.getAttribute("src"))).toEqual(["c.png", "a.png", "b.png"]);
+    expect(slots.map((img) => img.getAttribute("src"))).toEqual(["c.png", "d.png", "a.png"]);
     expect(figure.querySelector(".slideshow-caption").textContent).toBe("Drei");
 
     figure.querySelectorAll(".slideshow-tile")[0].click();
     expect(dialog().querySelector(".slideshow-fs-img").getAttribute("src")).toBe("c.png");
+  });
+
+  it("turns a feature through every picture, and says how many wait", () => {
+    const figure = mount(`layout: feature\n${four}`);
+    const main = figure.querySelector(".slideshow-tile img");
+    const next = figure.querySelector('[aria-label="Nächstes Bild"]');
+    const seen = [0, 1, 2, 3].map(() => {
+      const src = main.getAttribute("src");
+      next.click();
+      return src;
+    });
+    expect(seen).toEqual(["a.png", "b.png", "c.png", "d.png"]);
+    expect(main.getAttribute("src")).toBe("a.png");
+    const more = figure.querySelectorAll(".slideshow-more");
+    expect(more).toHaveLength(1);
+    expect(more[0].textContent).toBe("+1");
+    expect(more[0].closest(".slideshow-tile")).toBe(figure.querySelectorAll(".slideshow-tile")[2]);
+  });
+
+  it("says nothing of more when a feature shows all it has", () => {
+    const figure = mount("layout: feature\n![](a.png)\n![](b.png)\n![](c.png)");
+    expect(figure.querySelector(".slideshow-more")).toBeNull();
   });
 
   it("steps a feature with the arrows from one of its tiles", () => {

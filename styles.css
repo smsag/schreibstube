@@ -3313,6 +3313,12 @@
   aspect-ratio: 3 / 2;
 }
 
+/* Whole, where the details are cropped: the scene is the picture being read,
+   and a diagram that loses its edges loses its labels. */
+.schreibstube-slideshow-feature-main img {
+  object-fit: contain;
+}
+
 /* The main picture alone sets the row's height. Sized by their pictures, the
    details grew to the height of both stacked at their own proportions and
    pushed the row far below the main picture; contained, the column adds
@@ -3327,6 +3333,21 @@
 
 .schreibstube-slideshow-feature-detail {
   min-height: 0;
+}
+
+/* How many pictures wait beyond the ones on view. Dark chip, light text, in
+   both themes: it stands on a picture, as a comparison's labels do. */
+.schreibstube-slideshow-feature-more {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-s);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 /* ── Strip: every image at once, in a row of equal tiles ── */

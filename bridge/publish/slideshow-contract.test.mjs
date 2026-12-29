@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { assetCandidates, key } from "./render/obsidian.mjs";
-import { ENGLISH_LABELS, LABELS, labelsFor } from "./client/slideshow.mjs";
+import { ENGLISH_LABELS, featureRemainder, LABELS, labelsFor } from "./client/slideshow.mjs";
 import { MAX_THUMBNAIL_BYTES, thumbnailExtension } from "./path.mjs";
 import { imagesForLayout, parseSlideshow, regionLabel, stripColumns } from "./render/slideshow.mjs";
 
@@ -66,6 +66,12 @@ describe("the shared slideshow contract, on the bridge", () => {
       expect(thumbnailExtension(name) || null).toBe(type);
     }
     expect(MAX_THUMBNAIL_BYTES).toBe(table.thumbnails.maxBytes);
+  });
+
+  it("counts the same pictures waiting behind a feature", () => {
+    for (const [count, waiting] of table.featureRemainder) {
+      expect(featureRemainder(count)).toBe(waiting);
+    }
   });
 
   it("sets strips in the same number of columns", () => {

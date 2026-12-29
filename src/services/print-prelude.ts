@@ -150,7 +150,7 @@ export const PRELUDE_SOURCE = `// Defaults the converted note calls. A template 
       grid(
         columns: (main, side),
         gutter: gap,
-        tile(images.at(0).at(0), main, height),
+        image(images.at(0).at(0), width: main, height: height, fit: "contain"),
         stack(spacing: gap, ..details.map(d => tile(d.at(0), side, each))),
       )
     }))

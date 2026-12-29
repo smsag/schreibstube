@@ -28,8 +28,9 @@ export const MAX_SLIDESHOW_IMAGES = 100;
  * `slideshow` is one stage with one image on it, the way the block has always
  * rendered, and `filmstrip` is that stage with every image as a thumbnail
  * beneath it, for a series long enough that stepping through it blind is a
- * chore. `feature` puts one image large with two details beside it, for a
- * scene the reader should take in at once. `strip` sets every image in a row
+ * chore. `feature` puts one image large with the next two beside it as
+ * details, for a scene the reader should take in at once; a longer series is
+ * turned through in the same frame. `strip` sets every image in a row
  * of equal tiles, for a series that makes one statement together; `masonry`
  * shows them all at their own proportions, packed into columns, for pictures
  * that lose too much when cropped to a square. `compare` lays two pictures of
@@ -66,7 +67,8 @@ export const STRIP_WRAP_COLUMNS = 3;
  *  as tall as the large picture; a third would shrink them to stamps. */
 export const FEATURE_DETAIL_COUNT = 2;
 
-/** A feature is one scene and its details, and nothing more. */
+/** How many pictures a feature has on view at once: one scene and its details.
+ *  A longer series is stepped through, so the block stays as tall as it was. */
 export const FEATURE_IMAGE_COUNT = 1 + FEATURE_DETAIL_COUNT;
 
 /** A comparison is two states of one thing — the before and the after. A third
@@ -82,16 +84,14 @@ export const DEFAULT_COMPARE_SPLIT = 50;
  *  twenty presses rather than a hundred. */
 export const COMPARE_SPLIT_STEP = 5;
 
-/** How many images a layout has room for. A feature reaches a fourth picture
- *  only by rotating the scene, which is the stage's job, and a comparison has
- *  two sides and no third; a layout not named here shows them all. */
+/** How many images a layout has room for. A comparison has two sides and no
+ *  third; a layout not named here reaches them all. */
 const LAYOUT_IMAGE_LIMIT: Partial<Record<SlideshowLayout, number>> = {
-  feature: FEATURE_IMAGE_COUNT,
   compare: COMPARE_IMAGE_COUNT
 };
 
-/** The images a layout shows: the first few for the layouts that are bounded
- *  by their shape, all of them for the rest. */
+/** The images a layout reaches: the first few for a layout bounded by its
+ *  shape, all of them for the rest. */
 export function imagesForLayout<T>(layout: SlideshowLayout, images: readonly T[]): T[] {
   const limit = LAYOUT_IMAGE_LIMIT[layout];
   return limit === undefined ? [...images] : images.slice(0, limit);
@@ -222,6 +222,12 @@ export function featureDetails(count: number, active: number): number[] {
     details.push((((active + step) % count) + count) % count);
   }
   return details;
+}
+
+/** How many pictures a feature has waiting beyond the ones on view, which its
+ *  last detail says as `+4`. The same wherever the series has been turned to. */
+export function featureRemainder(count: number): number {
+  return Math.max(0, count - FEATURE_IMAGE_COUNT);
 }
 
 /** The index reached from `active` by `step`, wrapping in either direction. */

@@ -32,8 +32,8 @@ const STRIP_WRAP_COLUMNS = 3;
  */
 const EAGER_FIRST = new Set(["slideshow", "filmstrip", "feature"]);
 
-/** A feature is a scene and two details; a comparison is two sides. */
-const LAYOUT_IMAGE_LIMIT = { feature: 3, compare: 2 };
+/** A comparison is two sides; every other layout reaches all its images. */
+const LAYOUT_IMAGE_LIMIT = { compare: 2 };
 
 // As in the vault: the path runs to the last parenthesis (`Photo (1).jpg`),
 // a Markdown title after it is not part of it, and Obsidian's `|300` size
