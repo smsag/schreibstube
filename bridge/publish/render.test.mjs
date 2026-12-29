@@ -682,6 +682,14 @@ describe("checkIndex, the fields the bridge knows", () => {
     expect(wrong((i) => ((i.assets[0].name = 7), i))).toThrow(/name must be a string/);
     expect(wrong((i) => ((i.assets[0].bytes = -1), i))).toThrow(/bytes must be a whole number/);
     expect(wrong((i) => ((i.assets[0].bytes = "3"), i))).toThrow(/bytes must be a whole number/);
+    const size = /width and height must be whole numbers/;
+    expect(wrong((i) => (Object.assign(i.assets[0], { width: 0, height: 9 }), i))).toThrow(size);
+    expect(wrong((i) => (Object.assign(i.assets[0], { width: "9", height: 9 }), i))).toThrow(size);
+    expect(wrong((i) => (Object.assign(i.assets[0], { width: 9 }), i))).toThrow(size);
+    expect(
+      checkIndex((({ ...i }) => (Object.assign(i.assets[0], { width: 9, height: 8 }), i))(base()))
+        .assets[0]
+    ).toMatchObject({ width: 9, height: 8 });
   });
 
   it("returns a copy holding only the known fields, so index.json records nothing else", () => {

@@ -29,6 +29,7 @@ route that does not exist yet.
 
 | Bridge | Protocol | Plugin          | Notes                                                                                                                                                         |
 | ------ | -------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3.7.x  | 11       | 1.8.0 and later | A `feature` steps through all its pictures; a `strip` is set in rows, sized by an asset's optional `width` and `height`; render version 12                    |
 | 3.6.x  | 10       | 1.8.0 and later | An open link gets three words and a number, which a plugin up to 1.93.0 does not read; a protected link's title and path sealed; render version 11 from 3.6.1 |
 | 3.5.x  | 10       | 1.8.0 and later | Start page, footer note, page language, playing videos; render version 10; see Start page                                                                     |
 | 3.4.x  | 9        | 1.8.0 and later | `:folder:` in a link's words and in the index is drawn as the icon; render version 8                                                                          |
@@ -359,7 +360,11 @@ comparison is two pictures side by side. On pages that have one, it adds
 `assets/slideshow.css` and `assets/slideshow.js`, a small module from
 `publish/client/` that brings the header, the controls, the thumbnails, the
 divider and the fullscreen view. Only images the site has are shown; a block
-the plugin would refuse is left off the page.
+the plugin would refuse is left off the page. The two addresses end in the
+render version (`?v=12`), so a returning reader's browser fetches them anew when
+the markup changes. A strip's pictures may carry their `width` and `height` in
+the index (protocol 11): the page then gives each row its height, and nothing
+moves when the pictures arrive.
 
 A ` ```schreibstube-index``` ` block becomes a `<details class="schreibstube-index">`
 holding a nested list of links to the page's own headings, the ids the anchor

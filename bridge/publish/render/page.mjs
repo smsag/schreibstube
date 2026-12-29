@@ -11,6 +11,7 @@
 import { escapeHtml } from "./obsidian.mjs";
 import { noteHref } from "../path.mjs";
 import { DEFAULT_LANGUAGE, isGerman } from "./language.mjs";
+import { RENDER_VERSION } from "./version.mjs";
 
 /**
  * How far each kind of page sits below the site's root, as the `up` that
@@ -227,15 +228,19 @@ function page({
       : null,
     `<link rel="stylesheet" href="${up}assets/theme.css">`,
     usedMath ? `<link rel="stylesheet" href="${up}assets/katex/katex.css">` : null,
-    usedSlideshow ? `<link rel="stylesheet" href="${up}assets/slideshow.css">` : null
+    usedSlideshow
+      ? `<link rel="stylesheet" href="${up}assets/slideshow.css?v=${RENDER_VERSION}">`
+      : null
   ].filter(Boolean);
 
   const scripts = usedMermaid ? `<script>${mermaidLoader(up)}</script>\n` : "";
 
   // A module runs after the page has been parsed, so it finds every block,
-  // and a browser that runs no scripts keeps the plain layouts.
+  // and a browser that runs no scripts keeps the plain layouts. Its address,
+  // like the stylesheet's, changes with the render version: a returning
+  // reader's stored copy would not know the markup of a newer page.
   const slideshowScript = usedSlideshow
-    ? `<script type="module" src="${up}assets/slideshow.js"></script>\n`
+    ? `<script type="module" src="${up}assets/slideshow.js?v=${RENDER_VERSION}"></script>\n`
     : "";
 
   return (

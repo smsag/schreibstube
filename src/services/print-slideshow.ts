@@ -7,7 +7,7 @@
  *
  * - `layout`, the default: the block as it stands on screen before anybody
  *   touches it. A stage shows its first picture; a filmstrip its first picture
- *   over the row of thumbnails; a feature its scene and two details; a strip,
+ *   over the row of thumbnails; a feature its scene and first two details; a strip,
  *   a masonry and a comparison all their pictures, arranged as on screen.
  * - `stacked`: every picture of the block, one under the other at the width of
  *   the text, each with its description — the series as a series.
@@ -18,8 +18,10 @@
  * `schreibstube-slideshow`, which a template may replace.
  */
 import {
+  FEATURE_IMAGE_COUNT,
   imagesForLayout,
-  stripColumns,
+  STRIP_WRAP_COLUMNS,
+  stripJoinsRows,
   type SlideshowBlock,
   type SlideshowImage
 } from "./slideshow";
@@ -35,7 +37,8 @@ export type SlideshowArrangement =
 /** Masonry's columns: 180 px each on screen, which is three across a note. */
 export const MASONRY_PRINT_COLUMNS = 3;
 
-/** A filmstrip's thumbnails per row on paper, where the screen scrolls them. */
+/** A filmstrip's 4:3 thumbnails per row on paper, where the screen scrolls
+ *  them; it sets how tall they are, and other shapes take more or less room. */
 export const FILMSTRIP_PRINT_THUMBS = 8;
 
 export interface PrintedImage extends SlideshowImage {
@@ -72,7 +75,7 @@ export function slideshowForPrint(block: SlideshowBlock, mode: SlideshowPrintMod
       };
     }
     case "feature": {
-      const [main, ...details] = imagesForLayout("feature", all);
+      const [main, ...details] = all.slice(0, FEATURE_IMAGE_COUNT);
       return {
         arrangement: "feature",
         images: [...(main ? [at(2 / 3)(main)] : []), ...details.map(at(1 / 3))],
@@ -80,8 +83,15 @@ export function slideshowForPrint(block: SlideshowBlock, mode: SlideshowPrintMod
       };
     }
     case "strip": {
-      const columns = stripColumns(all.length);
-      return { arrangement: "strip", images: all.map(at(1 / columns)), columns };
+      // The most a row holds; the prelude splits the series as the screen does.
+      const columns = stripJoinsRows(all.length)
+        ? all.length
+        : Math.max(1, Math.min(all.length, STRIP_WRAP_COLUMNS));
+      return {
+        arrangement: "strip",
+        images: all.map(at(stripShare(all.length, columns))),
+        columns
+      };
     }
     case "masonry": {
       const columns = Math.min(all.length, MASONRY_PRINT_COLUMNS);
@@ -95,6 +105,23 @@ export function slideshowForPrint(block: SlideshowBlock, mode: SlideshowPrintMod
       };
   }
 }
+
+/**
+ * The share of the text width a strip's pictures are read at.
+ *
+ * Twice the even share of a row, since a wide picture takes more of its row
+ * than its neighbours. A long strip gives that up again: every picture at
+ * twice the edge is four times the bytes, and thirty screenshots then ran into
+ * the job's picture budget. The share falls with the count so that no strip
+ * holds more pixels than one of `STRIP_FULL_COUNT` pictures at its even share.
+ */
+function stripShare(count: number, columns: number): number {
+  const even = 1 / columns;
+  return Math.min(1, 2 * even, Math.max(even, even * Math.sqrt(STRIP_FULL_COUNT / count)));
+}
+
+/** From this many pictures on, a strip's are read at their even share. */
+export const STRIP_FULL_COUNT = 24;
 
 /**
  * The longest edge a picture needs, given the template's limit for a picture

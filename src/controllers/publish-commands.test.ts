@@ -1060,6 +1060,62 @@ describe("uploading from a phone's point of view", () => {
   });
 });
 
+describe("a strip's picture sizes", () => {
+  it("are sent for its pictures only, and left out for one that cannot be read", async () => {
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal(
+      "Image",
+      class extends EventTarget {
+        naturalWidth = 0;
+        naturalHeight = 0;
+        set src(url: string) {
+          const readable = !url.includes("kaputt");
+          if (readable) [this.naturalWidth, this.naturalHeight] = [900, 1200];
+          queueMicrotask(() => this.dispatchEvent(new Event(readable ? "load" : "error")));
+        }
+      }
+    );
+    const bytes = (last: number) => new Uint8Array([0xff, 0xd8, 0xff, last]);
+    const vault = fakeVault({
+      notes: [
+        {
+          path: "Blog/Erste.md",
+          content:
+            "![](Blog/Bilder/spaeter.jpg)\n![](Blog/Bilder/frei.jpg)\n\n" +
+            "```schreibstube-slideshow\nlayout: strip\n![](Blog/Bilder/haus.jpg)\n" +
+            "![](Blog/Bilder/kaputt.jpg)\n```",
+          frontmatter: published
+        },
+        {
+          path: "Blog/Zweite.md",
+          content:
+            "```schreibstube-slideshow\nlayout: strip\n![](Blog/Bilder/spaeter.jpg)\n" +
+            "![](Blog/Bilder/haus.jpg)\n```",
+          frontmatter: published
+        }
+      ],
+      binaries: ["spaeter", "frei", "haus", "kaputt"].map((name, i) => ({
+        path: `Blog/Bilder/${name}.jpg`,
+        bytes: bytes(i)
+      }))
+    });
+    try {
+      await controller(vault).commands.preview();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const assets = plannedIndex().assets as { name: string; width?: number; height?: number }[];
+    expect(
+      Object.fromEntries(assets.map((asset) => [asset.name, [asset.width, asset.height]]))
+    ).toEqual({
+      "spaeter.jpg": [900, 1200],
+      "haus.jpg": [900, 1200],
+      "frei.jpg": [undefined, undefined],
+      "kaputt.jpg": [undefined, undefined]
+    });
+  });
+});
+
 describe("filmstrip thumbnails", () => {
   const photo = { path: "Blog/Bilder/haus.jpg", bytes: new Uint8Array([0xff, 0xd8, 0xff, 9]) };
   const other = { path: "Blog/Bilder/garten.jpg", bytes: new Uint8Array([0xff, 0xd8, 0xff, 8]) };

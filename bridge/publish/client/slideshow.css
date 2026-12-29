@@ -104,6 +104,12 @@
   contain: size;
 }
 
+/* The frame shows three; the script turns a longer series through them. Hidden
+   before it runs as well, so the page does not jump when it does. */
+.slideshow-feature .slideshow-item:nth-child(n + 4) {
+  display: none;
+}
+
 /* With one detail, it takes the whole column. Wide screens only: this rule
    out-ranks the phone's, and there it put the detail above the scene. */
 @media (min-width: 601px) {
@@ -126,14 +132,68 @@
   object-fit: cover;
 }
 
+/* Whole, where the details are cropped: the scene is the picture being read,
+   and a diagram that loses its edges loses its labels. */
+.slideshow-feature .slideshow-item:first-child img {
+  object-fit: contain;
+}
+
+/* The ground the count below is placed on. */
+.slideshow-feature .slideshow-item {
+  position: relative;
+}
+
+/* How many pictures wait beyond the three on view. */
+.slideshow-more {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--slideshow-radius);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Rows of one height: each picture takes its share of the row by its shape,
+   which the page carries when the plugin sent the picture's size, and the
+   script fills in as it loads otherwise. Without either, all count as 4:3. */
 .slideshow-strip .slideshow-items {
-  display: grid;
-  grid-template-columns: repeat(var(--slideshow-columns, 3), 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--slideshow-gap);
 }
 
+.slideshow-row {
+  display: flex;
+  gap: var(--slideshow-gap);
+  width: var(--slideshow-row-width, 100%);
+  margin-inline: auto;
+}
+
+/* Ten times the shape: factors that add up to less than one, as two phone
+   screenshots' do, would share out only that part of the row. */
 .slideshow-strip .slideshow-item {
-  aspect-ratio: 4 / 3;
+  flex: calc(var(--slideshow-shape, 1.3333) * 10) 1 0;
+  min-width: 0;
+  aspect-ratio: var(--slideshow-shape, 1.3333);
+}
+
+/* Four pictures are two pairs on a phone and one row where there is room. A
+   pair starts from the gap inside it, so all four come out equally tall. */
+@media (min-width: 601px) {
+  .slideshow-strip.is-one-row .slideshow-items {
+    flex-direction: row;
+  }
+
+  .slideshow-strip.is-one-row .slideshow-row {
+    flex: var(--slideshow-row-shape, 2.6667) 1 var(--slideshow-gap);
+    width: auto;
+    min-width: 0;
+    margin: 0;
+  }
 }
 
 .slideshow-masonry .slideshow-items {
@@ -194,12 +254,23 @@
   position: absolute;
   bottom: 0.5rem;
   left: 0.5rem;
+  box-sizing: border-box;
+  max-width: calc(100% - 1rem);
   padding: 0.1rem 0.4rem;
+  overflow: hidden;
   border-radius: var(--slideshow-radius);
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   pointer-events: none;
+}
+
+/* Half the shared frame each, less the edge: in a tall pair's narrow frame the
+   two would lie on top of each other. */
+.slideshow-compare.is-enhanced .slideshow-label {
+  max-width: calc(50% - 0.75rem);
 }
 
 /* With it: one frame, the first picture over the second, a divider between.
@@ -207,6 +278,8 @@
 .slideshow-compare.is-enhanced .slideshow-items {
   display: block;
   position: relative;
+  width: var(--slideshow-width, 100%);
+  margin-inline: auto;
   aspect-ratio: var(--slideshow-ratio, 3 / 2);
   overflow: hidden;
   border-radius: var(--slideshow-radius);
@@ -383,8 +456,10 @@
 
 .slideshow-thumb {
   flex: 0 0 auto;
-  width: 72px;
-  aspect-ratio: 4 / 3;
+  box-sizing: border-box;
+  min-width: 72px;
+  max-width: 160px;
+  height: 54px;
   margin: 0;
   padding: 0;
   border: none;
@@ -396,9 +471,18 @@
   transition: opacity 0.15s ease;
 }
 
+/* Until its picture is there a thumbnail holds a 4:3 one's place, so the row
+   is about as long as it will be and can be scrolled to the right spot. */
+.slideshow-thumb.is-loaded {
+  min-width: 24px;
+}
+
+/* At its own proportions, so a portrait can be told from a banner. */
 .slideshow-thumb img {
-  width: 100%;
-  height: 100%;
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 52px;
   object-fit: cover;
 }
 
@@ -529,8 +613,9 @@
     aspect-ratio: 3 / 2;
   }
 
-  .slideshow-strip .slideshow-items {
-    grid-template-columns: 1fr 1fr;
+  /* By its column width alone it fell to one column. */
+  .slideshow-masonry .slideshow-items {
+    columns: 2;
   }
 
   .slideshow-fs {

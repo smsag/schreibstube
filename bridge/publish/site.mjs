@@ -163,13 +163,16 @@ export function checkIndex(index) {
     if (asset.thumbnail !== undefined && typeof asset.thumbnail !== "boolean") {
       throw new IndexError(`${asset.sourcePath}: thumbnail must be true or false.`);
     }
+    checkSize(asset);
     assets.push(
       known({
         sourcePath: asset.sourcePath,
         sha256: asset.sha256,
         name: asset.name,
         bytes: asset.bytes,
-        thumbnail: asset.thumbnail
+        thumbnail: asset.thumbnail,
+        width: asset.width,
+        height: asset.height
       })
     );
   }
@@ -189,6 +192,19 @@ export function checkIndex(index) {
     notes,
     assets
   });
+}
+
+/** The longest edge a picture is believed to have, in pixels. */
+const MAX_PICTURE_EDGE = 1_000_000;
+
+/** A picture's size is sent whole or not at all. */
+function checkSize({ sourcePath, width, height }) {
+  if (width === undefined && height === undefined) return;
+  for (const edge of [width, height]) {
+    if (!Number.isInteger(edge) || edge < 1 || edge > MAX_PICTURE_EDGE) {
+      throw new IndexError(`${sourcePath}: width and height must be whole numbers above zero.`);
+    }
+  }
 }
 
 /** The object without the fields that were not sent. */
@@ -439,6 +455,10 @@ function lookups(index, thumbnails = new Set(), up = PAGE_DEPTHS.note) {
       name,
       kind: VIDEO_EXTENSIONS.has(extension) ? "video" : "image"
     };
+    if (asset.width && asset.height) {
+      entry.width = asset.width;
+      entry.height = asset.height;
+    }
     const thumbnail = asset.thumbnail ? thumbnailPath(asset.sha256, name) : null;
     if (thumbnail && thumbnails.has(thumbnail)) entry.thumbnail = `${up}${thumbnail}`;
     for (const alias of aliases(asset.sourcePath)) assets.set(alias, entry);

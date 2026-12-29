@@ -5,6 +5,9 @@
  */
 import { escapeAttribute, escapeHtml } from "./html.mjs";
 import { DEFAULT_LANGUAGE, isGerman } from "./language.mjs";
+// The script's own arithmetic, so a row the page sizes and one the script
+// sizes come out the same.
+import { heldWidth, pictureShape } from "../client/slideshow.mjs";
 
 export const SLIDESHOW_LANGUAGE = "schreibstube-slideshow";
 
@@ -21,8 +24,9 @@ export const SLIDESHOW_LAYOUTS = [
 ];
 export const DEFAULT_SLIDESHOW_LAYOUT = "slideshow";
 
-const MAX_STRIP_COLUMNS = 4;
 const STRIP_WRAP_COLUMNS = 3;
+/** The strip that is one row on a wide page and two pairs on a phone. */
+const JOINED_STRIP = 4;
 
 /**
  * The layouts that open on one picture larger than the rest. That picture is
@@ -32,8 +36,8 @@ const STRIP_WRAP_COLUMNS = 3;
  */
 const EAGER_FIRST = new Set(["slideshow", "filmstrip", "feature"]);
 
-/** A feature is a scene and two details; a comparison is two sides. */
-const LAYOUT_IMAGE_LIMIT = { feature: 3, compare: 2 };
+/** A comparison is two sides; every other layout reaches all its images. */
+const LAYOUT_IMAGE_LIMIT = { compare: 2 };
 
 // As in the vault: the path runs to the last parenthesis (`Photo (1).jpg`),
 // a Markdown title after it is not part of it, and Obsidian's `|300` size
@@ -91,10 +95,41 @@ export function imagesForLayout(layout, images) {
   return limit === undefined ? [...images] : images.slice(0, limit);
 }
 
-/** Up to four tiles in a row; more wrap to rows of three, which read alike. */
-export function stripColumns(count) {
-  if (count <= 0) return 1;
-  return count <= MAX_STRIP_COLUMNS ? count : STRIP_WRAP_COLUMNS;
+/**
+ * How many pictures stand in each row of a strip: threes, and never one alone
+ * in the last row, which would be as large as the row above it.
+ */
+export function stripRows(count) {
+  if (count <= 0) return [];
+  if (count <= STRIP_WRAP_COLUMNS) return [count];
+  const left = count % STRIP_WRAP_COLUMNS;
+  const pairs = left === 1 ? 2 : left === 2 ? 1 : 0;
+  const threes = (count - pairs * 2) / STRIP_WRAP_COLUMNS;
+  return [...Array(threes).fill(STRIP_WRAP_COLUMNS), ...Array(pairs).fill(2)];
+}
+
+/** A strip's items in its rows; every other layout's as they are. */
+function arrange(layout, items, images) {
+  if (layout !== "strip") return items.join("\n");
+  let from = 0;
+  return stripRows(items.length)
+    .map((size) => {
+      const style = rowStyle(images.slice(from, from + size));
+      const row = items.slice(from, (from += size));
+      return `<div class="slideshow-row"${style}>\n${row.join("\n")}\n</div>`;
+    })
+    .join("\n");
+}
+
+/**
+ * A row's share and width, when the size of one of its pictures is known: the
+ * row then has its height before a picture arrives, and the text below it
+ * stays where the reader found it.
+ */
+function rowStyle(images) {
+  if (!images.some((image) => image.width)) return "";
+  const shape = images.reduce((sum, image) => sum + pictureShape(image.width, image.height), 0);
+  return ` style="--slideshow-row-shape:${shape};--slideshow-row-width:${heldWidth(shape)}%"`;
 }
 
 /**
@@ -142,7 +177,8 @@ export function renderSlideshow(source, resolve, lang = DEFAULT_LANGUAGE) {
   for (const image of parsed.images) {
     const asset = resolve(image.src);
     if (asset && asset.kind !== "video") {
-      published.push({ url: asset.url, alt: image.alt, thumbnail: asset.thumbnail });
+      const { url, thumbnail, width, height } = asset;
+      published.push({ url, alt: image.alt, thumbnail, width, height });
     }
   }
 
@@ -153,32 +189,33 @@ export function renderSlideshow(source, resolve, lang = DEFAULT_LANGUAGE) {
   }
 
   const layout = parsed.layout;
-  const style =
-    layout === "strip" ? ` style="--slideshow-columns: ${stripColumns(images.length)}"` : "";
-  const items = images
-    .map((image, index) => {
-      const label =
-        layout === "compare" && image.alt
-          ? // The picture carries the same words as its alt text; read twice
-            // they are noise, so the visible label is for the eye only.
-            `<span class="slideshow-label" aria-hidden="true">${escapeHtml(image.alt)}</span>`
-          : "";
-      const eager = index === 0 && EAGER_FIRST.has(layout);
-      // The filmstrip's script draws its thumbnails from the small copy when
-      // the site has one, and from the picture itself when it has not.
-      const thumbnail =
-        layout === "filmstrip" && image.thumbnail
-          ? ` data-thumbnail="${escapeAttribute(image.thumbnail)}"`
-          : "";
-      return `<div class="slideshow-item">${imageTag(image, eager, thumbnail)}${label}</div>`;
-    })
-    .join("\n");
+  const joined = layout === "strip" && images.length === JOINED_STRIP ? " is-one-row" : "";
+  const items = images.map((image, index) => {
+    const label =
+      layout === "compare" && image.alt
+        ? // The picture carries the same words as its alt text; read twice
+          // they are noise, so the visible label is for the eye only.
+          `<span class="slideshow-label" aria-hidden="true">${escapeHtml(image.alt)}</span>`
+        : "";
+    const eager = index === 0 && EAGER_FIRST.has(layout);
+    // The filmstrip's script draws its thumbnails from the small copy when
+    // the site has one, and from the picture itself when it has not.
+    const thumbnail =
+      layout === "filmstrip" && image.thumbnail
+        ? ` data-thumbnail="${escapeAttribute(image.thumbnail)}"`
+        : "";
+    const shape =
+      layout === "strip" && image.width
+        ? ` style="--slideshow-shape:${pictureShape(image.width, image.height)}"`
+        : "";
+    return `<div class="slideshow-item"${shape}>${imageTag(image, eager, thumbnail)}${label}</div>`;
+  });
 
   return {
     html:
-      `<figure class="slideshow slideshow-${layout}" data-layout="${layout}" role="group" ` +
-      `aria-label="${escapeAttribute(regionLabel(layout, images.length, lang))}"${style}>\n` +
-      `<div class="slideshow-items">\n${items}\n</div>\n` +
+      `<figure class="slideshow slideshow-${layout}${joined}" data-layout="${layout}" role="group" ` +
+      `aria-label="${escapeAttribute(regionLabel(layout, images.length, lang))}">\n` +
+      `<div class="slideshow-items">\n${arrange(layout, items, images)}\n</div>\n` +
       `</figure>\n`,
     slideshow: true
   };

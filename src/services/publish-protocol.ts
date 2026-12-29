@@ -19,7 +19,7 @@ import {
  * its own number on /health, so a mismatch can be named — "redeploy the bridge"
  * — instead of surfacing later as a 404 on a route that does not exist yet.
  */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 /** The protocol that brought the start page, the footer and a page's language. */
 export const SITE_PAGES_PROTOCOL = 10;
@@ -84,6 +84,10 @@ export interface PublishAsset {
   bytes: number;
   /** Shown small in a filmstrip, so the site wants a thumbnail of it. Protocol 2. */
   thumbnail?: boolean;
+  /** A strip picture's size in pixels, so its row has its height before the
+   *  picture arrives. Both or neither. Protocol 11. */
+  width?: number;
+  height?: number;
 }
 
 export interface PublishIndex {

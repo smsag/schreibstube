@@ -341,15 +341,37 @@ describe("tiles", () => {
 
   it("brings a feature's detail forward when it is pressed", () => {
     const figure = mount(`layout: feature\n${four}`);
-    const slots = [...figure.querySelectorAll(".slideshow-item img")];
+    const slots = [...figure.querySelectorAll(".slideshow-tile img")];
     expect(slots.map((img) => img.getAttribute("src"))).toEqual(["a.png", "b.png", "c.png"]);
 
     figure.querySelectorAll(".slideshow-tile")[2].click();
-    expect(slots.map((img) => img.getAttribute("src"))).toEqual(["c.png", "a.png", "b.png"]);
+    expect(slots.map((img) => img.getAttribute("src"))).toEqual(["c.png", "d.png", "a.png"]);
     expect(figure.querySelector(".slideshow-caption").textContent).toBe("Drei");
 
     figure.querySelectorAll(".slideshow-tile")[0].click();
     expect(dialog().querySelector(".slideshow-fs-img").getAttribute("src")).toBe("c.png");
+  });
+
+  it("turns a feature through every picture, and says how many wait", () => {
+    const figure = mount(`layout: feature\n${four}`);
+    const main = figure.querySelector(".slideshow-tile img");
+    const next = figure.querySelector('[aria-label="Nächstes Bild"]');
+    const seen = [0, 1, 2, 3].map(() => {
+      const src = main.getAttribute("src");
+      next.click();
+      return src;
+    });
+    expect(seen).toEqual(["a.png", "b.png", "c.png", "d.png"]);
+    expect(main.getAttribute("src")).toBe("a.png");
+    const more = figure.querySelectorAll(".slideshow-more");
+    expect(more).toHaveLength(1);
+    expect(more[0].textContent).toBe("+1");
+    expect(more[0].closest(".slideshow-tile")).toBe(figure.querySelectorAll(".slideshow-tile")[2]);
+  });
+
+  it("says nothing of more when a feature shows all it has", () => {
+    const figure = mount("layout: feature\n![](a.png)\n![](b.png)\n![](c.png)");
+    expect(figure.querySelector(".slideshow-more")).toBeNull();
   });
 
   it("steps a feature with the arrows from one of its tiles", () => {
@@ -357,6 +379,52 @@ describe("tiles", () => {
     const tile = figure.querySelectorAll(".slideshow-tile")[1];
     tile.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     expect(figure.querySelector(".slideshow-caption").textContent).toBe("Zwei");
+  });
+});
+
+describe("a filmstrip's row of thumbnails", () => {
+  it("keeps the one on stage in view as they load, until it is scrolled by hand", () => {
+    const figure = mount(`layout: filmstrip\n${four}`);
+    const row = figure.querySelector(".slideshow-thumbs");
+    const thumbs = [...row.children];
+    // The row stands 600 px from the page's edge, as in a centred column.
+    let edge = 900;
+    row.getBoundingClientRect = () => ({ left: 600, right: 800 });
+    thumbs[3].getBoundingClientRect = () => ({
+      left: edge - 72 - row.scrollLeft,
+      right: edge - row.scrollLeft
+    });
+    thumbs[3].click();
+    expect(row.scrollLeft).toBe(100);
+
+    edge = 950;
+    thumbs[1].querySelector("img").dispatchEvent(new Event("load"));
+    expect(thumbs[1].classList.contains("is-loaded")).toBe(true);
+    expect(row.scrollLeft).toBe(150);
+
+    row.dispatchEvent(new Event("wheel"));
+    edge = 1000;
+    thumbs[2].querySelector("img").dispatchEvent(new Event("load"));
+    expect(row.scrollLeft).toBe(150);
+  });
+});
+
+describe("a strip's shapes", () => {
+  it("gives each picture its share of the row once it has loaded", () => {
+    const figure = mount(`layout: strip\n${four}`);
+    const [first, second] = figure.querySelectorAll(".slideshow-row");
+    const load = (img, width, height) => {
+      Object.defineProperty(img, "naturalWidth", { value: width });
+      Object.defineProperty(img, "naturalHeight", { value: height });
+      img.dispatchEvent(new Event("load"));
+    };
+    const imgs = first.querySelectorAll("img");
+    load(imgs[0], 500, 1000);
+    load(imgs[1], 500, 1000);
+    expect(first.children[0].style.getPropertyValue("--slideshow-shape")).toBe("0.5");
+    expect(first.style.getPropertyValue("--slideshow-row-shape")).toBe("1");
+    expect(parseFloat(first.style.getPropertyValue("--slideshow-row-width"))).toBeCloseTo(66.667);
+    expect(second.style.getPropertyValue("--slideshow-row-shape")).toBe("");
   });
 });
 

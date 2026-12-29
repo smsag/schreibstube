@@ -2,9 +2,16 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { assetCandidates, key } from "./render/obsidian.mjs";
-import { ENGLISH_LABELS, LABELS, labelsFor } from "./client/slideshow.mjs";
+import {
+  ENGLISH_LABELS,
+  featureRemainder,
+  heldWidth,
+  LABELS,
+  labelsFor,
+  pictureShape
+} from "./client/slideshow.mjs";
 import { MAX_THUMBNAIL_BYTES, thumbnailExtension } from "./path.mjs";
-import { imagesForLayout, parseSlideshow, regionLabel, stripColumns } from "./render/slideshow.mjs";
+import { imagesForLayout, parseSlideshow, regionLabel, stripRows } from "./render/slideshow.mjs";
 
 /**
  * The slideshow block is read by the plugin in the vault and here for the
@@ -68,9 +75,24 @@ describe("the shared slideshow contract, on the bridge", () => {
     expect(MAX_THUMBNAIL_BYTES).toBe(table.thumbnails.maxBytes);
   });
 
-  it("sets strips in the same number of columns", () => {
-    for (const [count, columns] of table.stripColumns) {
-      expect(stripColumns(count)).toBe(columns);
+  it("counts the same pictures waiting behind a feature", () => {
+    for (const [count, waiting] of table.featureRemainder) {
+      expect(featureRemainder(count)).toBe(waiting);
+    }
+  });
+
+  it("splits strips into the same rows", () => {
+    for (const [count, rows] of table.stripRows) {
+      expect(stripRows(count)).toEqual(rows);
+    }
+  });
+
+  it("reads pictures' shapes, and holds tall frames back, alike", () => {
+    for (const [width, height, shape] of table.pictureShapes) {
+      expect(pictureShape(width, height)).toBeCloseTo(shape, 4);
+    }
+    for (const [shape, width] of table.heldWidths) {
+      expect(heldWidth(shape)).toBeCloseTo(width, 4);
     }
   });
 });

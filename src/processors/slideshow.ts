@@ -4,15 +4,21 @@ import {
   clampCompareSplit,
   compareSplitAt,
   DEFAULT_COMPARE_SPLIT,
+  DEFAULT_PICTURE_SHAPE,
   featureDetails,
+  featureRemainder,
+  heldWidth,
   imagesForLayout,
   linkpathCandidates,
   parseSlideshow,
+  pictureShape,
   SLIDESHOW_LANGUAGE,
   slideshowCounter,
+  stageShape,
   stepCompareSplit,
   stepIndex,
-  stripColumns,
+  stripJoinsRows,
+  stripRows,
   type SlideshowBlock,
   type SlideshowImage
 } from "../services/slideshow";
@@ -224,34 +230,51 @@ class Slideshow extends MarkdownRenderChild {
           const thumb = this.tile(thumbStrip, "schreibstube-slideshow-thumb", () => goTo(index));
           fillTile(thumb, img, t().slideshow.showImage(index + 1));
           thumb.toggleClass("is-active", index === 0);
+          // It takes its picture's width now, which moves every one after it.
+          thumb.querySelector("img")?.addEventListener("load", () => {
+            thumb.addClass("is-loaded");
+            if (following) showThumb();
+          });
           return thumb;
         })
       : [];
 
+    // The row follows the picture on stage until the reader scrolls it by hand:
+    // from then on a thumbnail that loads must not pull it back.
+    let following = false;
+    const showThumb = (): void => {
+      const thumb = thumbEls[current];
+      if (!thumbStrip || !thumb) return;
+      // Scrolled by hand: scrollIntoView would scroll the note as well, to
+      // bring the strip into view, every time the picture changes. Measured
+      // against the row itself, wherever on the page the row stands.
+      const box = thumb.getBoundingClientRect();
+      const row = thumbStrip.getBoundingClientRect();
+      thumbStrip.scrollTo({
+        left: thumbStrip.scrollLeft + box.left - row.left - (row.width - box.width) / 2,
+        behavior: "smooth"
+      });
+    };
+    for (const type of ["pointerdown", "wheel", "touchstart"]) {
+      thumbStrip?.addEventListener(type, () => (following = false), { passive: true });
+    }
+
     // Probe every image off-DOM before assigning any src, then lock the track's
-    // aspect-ratio to the tallest one. Without this, text below the block jumps
+    // aspect-ratio to one that suits them all. Without this, text below the block jumps
     // as each image arrives at its own size.
     let settled = 0;
-    let maxRatio = 0;
-    let bestW = 1;
-    let bestH = 1;
+    const shapes: number[] = [];
     images.forEach((img, idx) => {
       const probe = new Image();
       const settle = (): void => {
         if (probe.naturalWidth > 0) {
-          const ratio = probe.naturalHeight / probe.naturalWidth;
-          if (ratio > maxRatio) {
-            maxRatio = ratio;
-            bestW = probe.naturalWidth;
-            bestH = probe.naturalHeight;
-          }
+          shapes.push(probe.naturalWidth / probe.naturalHeight);
         }
         const image = slideEls[idx];
         if (image) image.src = img.url;
         settled += 1;
-        if (settled === images.length && maxRatio > 0) {
-          track.style.aspectRatio = `${bestW} / ${bestH}`;
-        }
+        const shape = settled === images.length ? stageShape(shapes) : null;
+        if (shape !== null) track.style.aspectRatio = String(shape);
       };
       probe.addEventListener("load", settle);
       probe.addEventListener("error", settle);
@@ -266,16 +289,9 @@ class Slideshow extends MarkdownRenderChild {
       caption.textContent = images[current]?.alt ?? "";
       showButtons(images[current]);
 
-      const thumb = thumbEls[current];
-      if (thumbStrip && thumb) {
-        thumb.addClass("is-active");
-        // Scrolled by hand: scrollIntoView would scroll the note as well, to
-        // bring the strip into view, every time the picture changes.
-        thumbStrip.scrollTo({
-          left: thumb.offsetLeft - (thumbStrip.clientWidth - thumb.offsetWidth) / 2,
-          behavior: "smooth"
-        });
-      }
+      thumbEls[current]?.addClass("is-active");
+      following = true;
+      showThumb();
     };
 
     track.addEventListener("dblclick", () => {
@@ -293,7 +309,8 @@ class Slideshow extends MarkdownRenderChild {
   /**
    * One scene, several details: the featured image large, the next two beside
    * it as tiles that bring themselves forward when pressed. The header carries
-   * the featured image's alt text, as the stage's does.
+   * the featured image's alt text, as the stage's does. The last detail counts
+   * the pictures still waiting, which nothing else on screen would mention.
    */
   private renderFeature(wrapper: HTMLElement, images: ResolvedImage[]): void {
     const header = wrapper.createEl("div", { cls: "schreibstube-slideshow-header" });
@@ -324,6 +341,7 @@ class Slideshow extends MarkdownRenderChild {
       return { tile, setTarget: (index: number) => (target = index) };
     });
 
+    const waiting = featureRemainder(images.length);
     const goTo = (next: number): void => {
       current = stepIndex(current, next - current, images.length);
       fillTile(main, images[current], t().slideshow.fullscreen);
@@ -332,6 +350,14 @@ class Slideshow extends MarkdownRenderChild {
         if (!detail) return;
         detail.setTarget(index);
         fillTile(detail.tile, images[index], t().slideshow.showImage(index + 1));
+        if (waiting > 0 && slot === details.length - 1) {
+          // For the eye only: the block's own label already says how many.
+          detail.tile.createSpan({
+            cls: "schreibstube-slideshow-feature-more",
+            text: `+${waiting}`,
+            attr: { "aria-hidden": "true" }
+          });
+        }
       });
       caption.textContent = images[current]?.alt ?? "";
       showButtons(images[current]);
@@ -343,8 +369,8 @@ class Slideshow extends MarkdownRenderChild {
   }
 
   /**
-   * Every image at once: a strip of equal tiles, or a masonry that keeps each
-   * picture's proportions. Nothing rotates; a tile opens the fullscreen view at
+   * Every image at once, uncropped: a strip of rows, each of one height, or a
+   * masonry of columns. Nothing rotates; a tile opens the fullscreen view at
    * its place. With no image on stage, the header names the one under the
    * pointer or the keyboard focus, so the alt text still has its one place.
    */
@@ -362,14 +388,10 @@ class Slideshow extends MarkdownRenderChild {
     );
 
     const gallery = wrapper.createEl("div", { cls: `schreibstube-slideshow-${layout}` });
-    if (layout === "strip") {
-      gallery.style.setProperty(
-        "--schreibstube-strip-columns",
-        String(stripColumns(images.length))
-      );
-    }
+    const rows = layout === "strip" ? stripRowEls(gallery, images.length) : [];
     images.forEach((img, index) => {
-      const tile = this.tile(gallery, `schreibstube-slideshow-${layout}-tile`, () =>
+      const row = rows[index];
+      const tile = this.tile(row ?? gallery, `schreibstube-slideshow-${layout}-tile`, () =>
         this.openFullscreen(images, index)
       );
       fillTile(tile, img, t().slideshow.showImage(index + 1));
@@ -379,6 +401,7 @@ class Slideshow extends MarkdownRenderChild {
       tile.addEventListener("pointerenter", name);
       tile.addEventListener("focus", name);
     });
+    shapeRows(rows, images);
     const clear = (): void => {
       caption.textContent = "";
     };
@@ -489,6 +512,7 @@ class Slideshow extends MarkdownRenderChild {
       probe.addEventListener("load", () => {
         if (probe.naturalWidth > 0) {
           frame.style.aspectRatio = `${probe.naturalWidth} / ${probe.naturalHeight}`;
+          frame.style.width = `${heldWidth(probe.naturalWidth / probe.naturalHeight)}%`;
         }
       });
       probe.src = first.url;
@@ -815,6 +839,55 @@ function paintImage(el: HTMLElement, image: ResolvedImage | undefined): void {
   img.src = image.url;
   img.alt = image.alt;
   img.draggable = false;
+}
+
+/** A strip's rows, and for each picture the row it stands in. */
+function stripRowEls(strip: HTMLElement, count: number): HTMLElement[] {
+  strip.toggleClass("is-one-row", stripJoinsRows(count));
+  return stripRows(count).flatMap((size) => {
+    const row = strip.createEl("div", { cls: "schreibstube-slideshow-strip-row" });
+    return Array.from({ length: size }, () => row);
+  });
+}
+
+/**
+ * Gives the tiles of a strip their pictures' shapes, a row at a time.
+ *
+ * Probed off-DOM at once, as the stage's pictures are, not as each nears the
+ * screen: a row takes its height from its shapes, and one that grew while it
+ * was being scrolled to pushed the text being read down the page. A row waits
+ * for all its pictures, so it moves once; one that cannot be read counts as
+ * the stylesheet's 4:3.
+ */
+function shapeRows(rows: HTMLElement[], images: ResolvedImage[]): void {
+  for (const row of new Set(rows)) {
+    const shown = images.filter((_, index) => rows[index] === row);
+    const shapes = shown.map(() => DEFAULT_PICTURE_SHAPE);
+    let settled = 0;
+    const settle = (): void => {
+      settled += 1;
+      if (settled < shown.length) return;
+      shapes.forEach((shape, index) => {
+        (row.children[index] as HTMLElement).style.setProperty(
+          "--schreibstube-shape",
+          String(shape)
+        );
+      });
+      const shape = shapes.reduce((sum, each) => sum + each, 0);
+      row.style.setProperty("--schreibstube-row-shape", String(shape));
+      row.style.setProperty("--schreibstube-row-width", `${heldWidth(shape)}%`);
+    };
+    shown.forEach((image, index) => {
+      if (image.url === "") return settle();
+      const probe = new Image();
+      probe.addEventListener("load", () => {
+        shapes[index] = pictureShape(probe.naturalWidth, probe.naturalHeight);
+        settle();
+      });
+      probe.addEventListener("error", settle);
+      probe.src = image.url;
+    });
+  }
 }
 
 /**

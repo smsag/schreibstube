@@ -20,10 +20,6 @@ import { obsidian } from "./obsidian.mjs";
 import { slugify } from "../path.mjs";
 import { DEFAULT_LANGUAGE } from "./language.mjs";
 
-/** Bumped when the output of a given source would change. A changed version
- *  re-renders every page on the next commit, without re-uploading anything. */
-export const RENDER_VERSION = 11;
-
 const katex = katexModule.default ?? katexModule;
 
 // The icon rule goes last, so it sees every other rule's text, and only text.

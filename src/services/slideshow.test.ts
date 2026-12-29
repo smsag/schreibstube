@@ -11,16 +11,17 @@ import {
   imagesForLayout,
   linkpathCandidates,
   MAX_SLIDESHOW_IMAGES,
-  MAX_STRIP_COLUMNS,
   parseLayout,
   parseSlideshow,
   SLIDESHOW_LAYOUTS,
   SLIDESHOW_SNIPPET,
   slideshowCounter,
+  stageShape,
   stepCompareSplit,
   stepIndex,
   STRIP_WRAP_COLUMNS,
-  stripColumns
+  stripJoinsRows,
+  stripRows
 } from "./slideshow";
 
 describe("parseSlideshow", () => {
@@ -207,20 +208,38 @@ describe("parseLayout", () => {
   });
 });
 
-describe("stripColumns", () => {
-  it("sets up to the maximum side by side", () => {
-    for (let count = 2; count <= MAX_STRIP_COLUMNS; count++) {
-      expect(stripColumns(count)).toBe(count);
+describe("stripRows", () => {
+  it("places every picture, and never leaves one alone in a row", () => {
+    for (let count = 2; count <= 100; count++) {
+      const rows = stripRows(count);
+      expect(rows.reduce((sum, size) => sum + size, 0)).toBe(count);
+      expect(Math.min(...rows)).toBeGreaterThanOrEqual(2);
+      expect(Math.max(...rows)).toBeLessThanOrEqual(STRIP_WRAP_COLUMNS);
     }
   });
 
-  it("wraps a longer strip to the wrap width", () => {
-    expect(stripColumns(MAX_STRIP_COLUMNS + 1)).toBe(STRIP_WRAP_COLUMNS);
-    expect(stripColumns(9)).toBe(STRIP_WRAP_COLUMNS);
+  it("sets four in one row where there is room, and only four", () => {
+    expect([2, 3, 4, 5, 8].filter(stripJoinsRows)).toEqual([4]);
+  });
+});
+
+describe("stageShape", () => {
+  it("stands no taller than 3:2 for one portrait among wide pictures", () => {
+    expect(stageShape([16 / 9, 3 / 4, 1])).toBe(3 / 2);
   });
 
-  it("never answers zero", () => {
-    expect(stripColumns(0)).toBe(1);
+  it("is as flat as its pictures when all of them are wide", () => {
+    expect(stageShape([16 / 9, 3])).toBe(16 / 9);
+  });
+
+  it("grows to the widest when every picture is taller than 3:2", () => {
+    expect(stageShape([3 / 4, 1])).toBe(1);
+    expect(stageShape([3 / 4, 3 / 4])).toBe(3 / 4);
+  });
+
+  it("knows nothing without a picture that loaded", () => {
+    expect(stageShape([])).toBeNull();
+    expect(stageShape([Number.NaN, 0])).toBeNull();
   });
 });
 
@@ -318,21 +337,13 @@ describe("linkpathCandidates", () => {
 describe("imagesForLayout", () => {
   const five = ["a", "b", "c", "d", "e"];
 
-  it("gives a feature its first three images and leaves the rest out", () => {
-    expect(imagesForLayout("feature", five)).toEqual(["a", "b", "c"]);
-  });
-
-  it("keeps a shorter feature whole", () => {
-    expect(imagesForLayout("feature", ["a", "b"])).toEqual(["a", "b"]);
-  });
-
   it("gives a comparison the first two images and leaves the rest out", () => {
     expect(imagesForLayout("compare", five)).toEqual(["a", "b"]);
     expect(imagesForLayout("compare", ["a", "b"])).toEqual(["a", "b"]);
   });
 
   it("gives every other layout all of them", () => {
-    for (const layout of ["slideshow", "filmstrip", "strip", "masonry"] as const) {
+    for (const layout of ["slideshow", "filmstrip", "feature", "strip", "masonry"] as const) {
       expect(imagesForLayout(layout, five)).toEqual(five);
     }
   });

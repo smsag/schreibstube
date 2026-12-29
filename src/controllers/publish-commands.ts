@@ -15,6 +15,7 @@ import {
   uploadSource,
   uploadThumbnail
 } from "../platform/publish-client";
+import { pictureSize } from "../platform/picture-size";
 import {
   PROTOCOL_VERSION,
   isEmptyPlan,
@@ -553,6 +554,15 @@ export class PublishCommands {
             .map((target) => target.path)
         );
 
+        // A strip's rows take their height from their pictures' shapes, which the
+        // page can only carry when they are sent with it.
+        const strip = new Set(
+          slideshowReferences(content, "strip")
+            .map((reference) => this.app.metadataCache.getFirstLinkpathDest(reference, file.path))
+            .filter((target): target is TFile => target instanceof TFile)
+            .map((target) => target.path)
+        );
+
         for (const reference of referencedAttachments(content)) {
           const target = this.app.metadataCache.getFirstLinkpathDest(reference, file.path);
           if (!(target instanceof TFile)) continue;
@@ -562,6 +572,9 @@ export class PublishCommands {
           if (known) {
             // Shown plainly in one note and in a filmstrip in another.
             if (wantsThumbnail) known.thumbnail = true;
+            if (strip.has(target.path) && known.width === undefined) {
+              Object.assign(known, await pictureSize(this.app.vault.getResourcePath(target)));
+            }
             continue;
           }
 
@@ -585,7 +598,10 @@ export class PublishCommands {
             sha256: assetHash,
             name: target.name,
             bytes: data.byteLength,
-            ...(wantsThumbnail ? { thumbnail: true } : {})
+            ...(wantsThumbnail ? { thumbnail: true } : {}),
+            ...(strip.has(target.path)
+              ? await pictureSize(this.app.vault.getResourcePath(target))
+              : {})
           });
         }
       }
